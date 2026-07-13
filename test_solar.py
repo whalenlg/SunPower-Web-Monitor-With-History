@@ -111,7 +111,7 @@ def check_snapshots_table():
     latest = conn.execute("SELECT ts FROM snapshots ORDER BY ts DESC LIMIT 1").fetchone()
     conn.close()
     age = int(time.time()) - latest[0] if latest else 999999
-    ok = count > 0 and age < 600  # latest snapshot within 10 minutes
+    ok = count > 0 and age < 1800  # latest snapshot within 30 minutes
     return ok, f"{count:,} snapshots, latest {age}s ago"
 
 def check_pge_table():

@@ -20,9 +20,21 @@ PVS_PASS     = "C0708"
 POLL_INTERVAL    = 120        # seconds between polls (2 minutes)
 TIMEOUT_SECS     = 20
 PRUNE_AFTER_DAYS = 90         # keep raw 2-min samples for this many days, then hourly
-DB_PATH      = os.path.join(os.path.dirname(__file__), "solar_history.db")
-LOG_PATH     = os.path.join(os.path.dirname(__file__), "logs", "collector.log")
-os.makedirs(os.path.join(os.path.dirname(__file__), "logs"), exist_ok=True)
+# DB path — read from .solar_config in repo root, fallback to solar_dashboard
+def _resolve_db_path():
+    _base = os.path.dirname(os.path.dirname(__file__))  # repo root (parent of collector/)
+    _cfg  = os.path.join(_base, '.solar_config')
+    if os.path.exists(_cfg):
+        for line in open(_cfg):
+            if line.startswith('SOLAR_DB_PATH='):
+                p = line.strip().split('=', 1)[1]
+                if p: return p
+    return os.path.expanduser('~/solar_dashboard/solar_history.db')
+
+DB_PATH  = _resolve_db_path()
+_LOGS    = os.path.join(os.path.dirname(os.path.dirname(__file__)), "logs")
+os.makedirs(_LOGS, exist_ok=True)
+LOG_PATH = os.path.join(_LOGS, "collector.log")
 # ─────────────────────────────────────────────────────────────────────────────
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -247,7 +259,7 @@ ALERT_CHECK_HOUR = 6      # hour of day (0-23) to run daily alert check (default
 ALERT_THRESHOLD  = 0.80   # alert if panel produces < 80% of fleet average
 MIN_FLEET_KW     = 0.05   # only check when fleet is actually producing
 MIN_FLEET_KW_SAMPLE = 0.50  # minimum fleet production to count a sample (filters night/cloud)
-ALERT_PHONE      = "+14085551234"  # change to your phone number (E.164 format)
+ALERT_PHONE      = "+14082214101"  # change to your phone number (E.164 format)
 ALERT_SMS_ENABLE = True   # set False to disable SMS
 
 def send_sms(message):
