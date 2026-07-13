@@ -7,7 +7,10 @@ import urllib3
 
 # DB path — read dynamically from .solar_config so changes take effect without restart
 _DEFAULT_DB = os.path.join(os.path.dirname(__file__), "solar_history.db")
-_CFG_PATH   = os.path.join(os.path.dirname(__file__), ".solar_config")
+# .solar_config lives in repo root (parent of html/)
+_CFG_PATH   = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".solar_config")
+if not os.path.exists(_CFG_PATH):
+    _CFG_PATH = os.path.join(os.path.dirname(__file__), ".solar_config")
 
 def get_db_path():
     if os.path.exists(_CFG_PATH):
@@ -420,7 +423,12 @@ def weather():
 @app.route('/settings', methods=['GET', 'POST'])
 def settings():
     """GET: return current collector settings. POST: update them."""
-    collector_path = os.path.join(os.path.dirname(__file__), 'solar_collector.py')
+    # collector lives in ../collector/ relative to html/proxy.py
+    _base = os.path.dirname(os.path.dirname(__file__))
+    collector_path = os.path.join(_base, 'collector', 'solar_collector.py')
+    if not os.path.exists(collector_path):
+        # fallback: same directory (old layout)
+        collector_path = os.path.join(os.path.dirname(__file__), 'solar_collector.py')
 
     if request.method == 'GET':
         try:
@@ -460,7 +468,9 @@ def settings():
 
             if 'db_path' in data:
                 # Write DB path to a config file next to proxy.py
-                cfg_path = os.path.join(os.path.dirname(__file__), '.solar_config')
+                cfg_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.solar_config')
+                if not os.path.isdir(os.path.dirname(cfg_path)):
+                    cfg_path = os.path.join(os.path.dirname(__file__), '.solar_config')
                 with open(cfg_path, 'w') as cf:
                     cf.write(f"SOLAR_DB_PATH={data['db_path']}\n")
             if 'pvs_ip' in data:
