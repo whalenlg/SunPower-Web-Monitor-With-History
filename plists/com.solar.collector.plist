@@ -8,8 +8,8 @@
 
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/Mike/solar_github/venv/bin/python3</string>
-    <string>/Users/Mike/solar_github/solar_collector.py</string>
+    <string>/Users/Mike/solar_dashboard/venv/bin/python3</string>
+    <string>/Users/Mike/solar_github/logs/solar_collector.py</string>
   </array>
 
   <key>WorkingDirectory</key>
@@ -22,9 +22,9 @@
   <true/>
 
   <key>StandardOutPath</key>
-  <string>/Users/Mike/solar_github/collector.log</string>
+  <string>/Users/Mike/solar_github/logs/collector.log</string>
 
   <key>StandardErrorPath</key>
-  <string>/Users/Mike/solar_github/collector.err</string>
+  <string>/Users/Mike/solar_github/logs/collector.err</string>
 </dict>
 </plist>

@@ -21,7 +21,8 @@ POLL_INTERVAL    = 120        # seconds between polls (2 minutes)
 TIMEOUT_SECS     = 20
 PRUNE_AFTER_DAYS = 90         # keep raw 2-min samples for this many days, then hourly
 DB_PATH      = os.path.join(os.path.dirname(__file__), "solar_history.db")
-LOG_PATH     = os.path.join(os.path.dirname(__file__), "collector.log")
+LOG_PATH     = os.path.join(os.path.dirname(__file__), "logs", "collector.log")
+os.makedirs(os.path.join(os.path.dirname(__file__), "logs"), exist_ok=True)
 # ─────────────────────────────────────────────────────────────────────────────
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -242,11 +243,11 @@ SERIAL_TO_PANEL = {
     "450051740000530": 15,
 }
 
-ALERT_CHECK_HOUR = 8      # hour of day (0-23) to run daily alert check (default 6am)
+ALERT_CHECK_HOUR = 6      # hour of day (0-23) to run daily alert check (default 6am)
 ALERT_THRESHOLD  = 0.80   # alert if panel produces < 80% of fleet average
 MIN_FLEET_KW     = 0.05   # only check when fleet is actually producing
-MIN_FLEET_KW_SAMPLE = 40.00  # minimum fleet production to count a sample (filters night/cloud)
-ALERT_PHONE      = "+14082214101"  # change to your phone number (E.164 format)
+MIN_FLEET_KW_SAMPLE = 0.50  # minimum fleet production to count a sample (filters night/cloud)
+ALERT_PHONE      = "+14085551234"  # change to your phone number (E.164 format)
 ALERT_SMS_ENABLE = True   # set False to disable SMS
 
 def send_sms(message):

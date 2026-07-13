@@ -9,7 +9,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/Users/Mike/solar_github/venv/bin/python3</string>
-    <string>/Users/Mike/solar_github/proxy.py</string>
+    <string>/Users/Mike/solar_github/html/proxy.py</string>
   </array>
 
   <key>WorkingDirectory</key>
@@ -22,9 +22,9 @@
   <true/>
 
   <key>StandardOutPath</key>
-  <string>/Users/Mike/solar_github/proxy.log</string>
+  <string>/Users/Mike/solar_github/logs/proxy.log</string>
 
   <key>StandardErrorPath</key>
-  <string>/Users/Mike/solar_github/proxy.err</string>
+  <string>/Users/Mike/solar_github/logs/proxy.err</string>
 </dict>
 </plist>

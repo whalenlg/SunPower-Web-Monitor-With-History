@@ -5,3 +5,5 @@ pge_downloads/
 __pycache__/
 venv/
 *.pyc
+*.log
+*.err
