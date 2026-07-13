@@ -414,6 +414,19 @@
       <button id="hbtn-months" onclick="showHistory('months')">Monthly</button>
       <button id="hbtn-years" onclick="showHistory('years')">Yearly</button>
       <button class="history-clear-btn" onclick="clearHistory()">🗑 Clear History</button>
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-left:1rem;flex-wrap:wrap">
+        <label style="font-size:0.9rem;color:#333;white-space:nowrap">
+          End date:
+          <input type="date" id="history-end-date" style="margin-left:0.3rem;padding:0.3rem 0.5rem;border:1px solid #ccc;border-radius:6px;font-size:0.9rem" />
+        </label>
+        <label style="font-size:0.9rem;color:#333;white-space:nowrap;display:flex;align-items:center;gap:0.5rem">
+          <input type="range" id="history-days-slider" min="1" max="90" value="7"
+            style="width:160px;accent-color:#0288d1"
+            oninput="document.getElementById('history-days-label').textContent=this.value+' day'+(this.value==1?'':'s')" />
+          <span id="history-days-label" style="min-width:55px">7 days</span>
+        </label>
+        <button style="padding:0.35rem 0.9rem;font-size:0.9rem;border:2px solid #0288d1;border-radius:6px;background:white;color:#0288d1;cursor:pointer;font-weight:bold" onclick="showHistory(currentHistoryView)">Apply</button>
+      </div>
     </div>
     <div class="history-stats" id="history-stats"></div>
     <div id="historyLegend" class="history-legend"></div>
@@ -439,10 +452,10 @@
           <input type="date" id="expanded-end-date" style="margin-left:0.3rem;padding:0.3rem 0.5rem;border:1px solid #ccc;border-radius:6px;font-size:0.9rem" />
         </label>
         <label style="font-size:0.9rem;color:#333;white-space:nowrap;display:flex;align-items:center;gap:0.5rem">
-          <input type="range" id="expanded-days-slider" min="1" max="90" value="30"
+          <input type="range" id="expanded-days-slider" min="1" max="90" value="7"
             style="width:160px;accent-color:#0288d1"
             oninput="document.getElementById('expanded-days-label').textContent=this.value+' day'+(this.value==1?'':'s')" />
-          <span id="expanded-days-label" style="min-width:55px">30 days</span>
+          <span id="expanded-days-label" style="min-width:55px">7 days</span>
         </label>
         <button class="history-controls" style="padding:0.35rem 0.9rem;font-size:0.9rem;border:2px solid #0288d1;border-radius:6px;background:white;color:#0288d1;cursor:pointer;font-weight:bold" onclick="showExpandedHistory(currentExpandedView)">Apply</button>
       </div>
@@ -625,6 +638,17 @@
           <label class="settings-label">Longitude</label>
           <div class="settings-input-row">
             <input class="settings-input" id="setting-lon" type="number" step="0.0001" placeholder="-121.9624" style="max-width:160px"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">🗄 Database</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <label class="settings-label">Database Path</label>
+          <div class="settings-input-row">
+            <input class="settings-input" id="setting-db-path" type="text" placeholder="/Users/yourname/solar_github/solar_history.db" />
+            <span class="settings-hint">Full path to solar_history.db. Change this if you moved the database. Requires proxy restart to take effect.</span>
           </div>
         </div>
       </div>
@@ -1068,6 +1092,7 @@ async function initSettings() {
     const res = await fetch('/settings');
     if (res.ok) {
       const cs = await res.json();
+      if (cs.db_path) document.getElementById('setting-db-path').value = cs.db_path;
       if (cs.pvs_ip)   document.getElementById('setting-ip').value   = cs.pvs_ip;
       if (cs.pvs_pass) document.getElementById('setting-pass').value = cs.pvs_pass;
       if (cs.phone)    document.getElementById('setting-phone').value = cs.phone;
@@ -1084,6 +1109,7 @@ async function initSettings() {
 }
 
 async function saveSettings() {
+  const dbPath        = document.getElementById('setting-db-path').value.trim();
   const ip            = document.getElementById('setting-ip').value.trim();
   const pass          = document.getElementById('setting-pass').value.trim();
   const interval      = document.getElementById('setting-interval').value;
@@ -1106,6 +1132,7 @@ async function saveSettings() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        db_path: dbPath || undefined,
         pvs_ip: ip,
         pvs_pass: pass,
         poll_interval: parseInt(interval),
@@ -1430,6 +1457,21 @@ async function showHistory(period) {
     if (btn) btn.classList.toggle('active', p === period);
   });
 
+  // Compute date range from slider
+  const daysBack = parseInt(document.getElementById('history-days-slider')?.value || 7);
+  const endDateEl = document.getElementById('history-end-date');
+  if (endDateEl && !endDateEl.value) {
+    const today = new Date();
+    endDateEl.value = today.getFullYear() + '-' +
+      String(today.getMonth()+1).padStart(2,'0') + '-' +
+      String(today.getDate()).padStart(2,'0');
+  }
+  const [ey, em, ed] = (endDateEl?.value || new Date().toISOString().slice(0,10)).split('-').map(Number);
+  const endDate   = new Date(ey, em-1, ed, 23, 59, 59);
+  const sinceDate = new Date(ey, em-1, ed - daysBack, 0, 0, 0);
+  const sinceTs   = Math.floor(sinceDate.getTime() / 1000);
+  const endTs     = Math.floor(endDate.getTime() / 1000);
+
   // Show loading state
   document.getElementById('history-stats').innerHTML = '<div style="padding:1rem;color:#888">Loading...</div>';
   document.getElementById('historyTableBody').innerHTML = '<tr><td colspan="5" class="history-empty">Loading...</td></tr>';
@@ -1439,8 +1481,8 @@ async function showHistory(period) {
   let result, weatherResult;
   try {
     const [res, wRes] = await Promise.all([
-      fetch(`/history?period=${period}`),
-      fetch(`/weather?period=${period}`),
+      fetch(`/history?period=${period}&since=${sinceTs}&end=${endTs}`),
+      fetch(`/weather?period=${period}&since=${sinceTs}&end=${endTs}`),
     ]);
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));

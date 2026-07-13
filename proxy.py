@@ -5,7 +5,21 @@ from flask import Flask, request, Response, send_from_directory, jsonify
 import requests, os, logging, sqlite3, json, time
 import urllib3
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "solar_history.db")
+# DB path — read dynamically from .solar_config so changes take effect without restart
+_DEFAULT_DB = os.path.join(os.path.dirname(__file__), "solar_history.db")
+_CFG_PATH   = os.path.join(os.path.dirname(__file__), ".solar_config")
+
+def get_db_path():
+    if os.path.exists(_CFG_PATH):
+        for line in open(_CFG_PATH):
+            if line.startswith("SOLAR_DB_PATH="):
+                p = line.strip().split("=", 1)[1]
+                if p:
+                    return p
+    return os.environ.get("SOLAR_DB_PATH", _DEFAULT_DB)
+
+# Keep DB_PATH as a property for backwards compat (used in /settings GET)
+DB_PATH = get_db_path()
 
 # constants
 TIMEOUT_SECS = 20
@@ -92,9 +106,10 @@ def devices():
 # ── History API ──────────────────────────────────────────────────────────────
 
 def get_db():
-    if not os.path.exists(DB_PATH):
+    db_path = get_db_path()
+    if not os.path.exists(db_path):
         return None
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -108,6 +123,7 @@ def history():
     """
     period = request.args.get('period', 'hours')
     since  = int(request.args.get('since', 0))
+    end    = int(request.args.get('end', 0)) or int(time.time())
 
     conn = get_db()
     if conn is None:
@@ -115,8 +131,8 @@ def history():
 
     rows = conn.execute(
         "SELECT ts, production_kw, lifetime_kwh, accumulated_kwh, panel_count "
-        "FROM snapshots WHERE ts >= ? ORDER BY ts ASC",
-        (since,)
+        "FROM snapshots WHERE ts >= ? AND ts <= ? ORDER BY ts ASC",
+        (since, end)
     ).fetchall()
     conn.close()
 
@@ -338,7 +354,15 @@ def weather():
     from datetime import datetime, timedelta
     period   = request.args.get('period', 'hours')
     end_dt   = datetime.now()
-    start_dt = end_dt - timedelta(days=365)  # fetch up to a year
+    # Use since/end params if provided
+    since_ts = int(request.args.get('since', 0))
+    end_ts   = int(request.args.get('end', 0))
+    if since_ts:
+        start_dt = datetime.fromtimestamp(since_ts)
+    else:
+        start_dt = end_dt - timedelta(days=365)
+    if end_ts:
+        end_dt = datetime.fromtimestamp(end_ts)
 
     start_str = start_dt.strftime('%Y-%m-%d')
     end_str   = end_dt.strftime('%Y-%m-%d')
@@ -407,6 +431,7 @@ def settings():
                 m = re.search(pattern, src)
                 return m.group(1) if m else default
             return jsonify({
+                'db_path':          get_db_path(),
                 'pvs_ip':           rget(r'PVS_IP\s*=\s*"([^"]*)"'),
                 'pvs_user':         rget(r'PVS_USER\s*=\s*"([^"]*)"'),
                 'pvs_pass':         rget(r'PVS_PASS\s*=\s*"([^"]*)"'),
@@ -433,6 +458,11 @@ def settings():
             def rsub(pattern, replacement, s):
                 return re.sub(pattern, replacement, s)
 
+            if 'db_path' in data:
+                # Write DB path to a config file next to proxy.py
+                cfg_path = os.path.join(os.path.dirname(__file__), '.solar_config')
+                with open(cfg_path, 'w') as cf:
+                    cf.write(f"SOLAR_DB_PATH={data['db_path']}\n")
             if 'pvs_ip' in data:
                 src = rsub(r'PVS_IP\s*=\s*"[^"]*"', f'PVS_IP       = "{data["pvs_ip"]}"', src)
             if 'pvs_pass' in data:
