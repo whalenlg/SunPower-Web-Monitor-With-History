@@ -1,0 +1,7 @@
+solar_history.db
+*.log
+*.err
+pge_downloads/
+__pycache__/
+venv/
+*.pyc

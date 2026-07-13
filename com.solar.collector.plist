@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.solar.collector</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/Mike/solar_dashboard/venv/bin/python3</string>
+    <string>/Users/Mike/solar_dashboard/solar_collector.py</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/Mike/solar_dashboard</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/Mike/solar_dashboard/collector.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/Users/Mike/solar_dashboard/collector.err</string>
+</dict>
+</plist>

@@ -1,0 +1,1684 @@
+<!-- VERSION 2.1, Feb-23-2026, T. BLACK-->
+<!-- SEE footer_vers TAG FOR DISPLAYED VERSION -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PVS Solar Energy Dashboard</title>
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='30' fill='%23FFD700'/%3E%3Cg transform='translate(50 50)'%3E%3Cpath d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3Cpath transform='rotate(45)' d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3Cpath transform='rotate(90)' d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3Cpath transform='rotate(135)' d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3Cpath transform='rotate(180)' d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3Cpath transform='rotate(225)' d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3Cpath transform='rotate(270)' d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3Cpath transform='rotate(315)' d='M0 -50 L0 -35' stroke='%23FFA500' stroke-width='5'/%3E%3C/g%3E%3C/svg%3E">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f2f5f8;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: linear-gradient(to right, #01579b, #0288d1);
+      color: white;
+      padding: 1rem;
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      cursor: pointer;
+    }
+    #warning {
+      text-align: center;
+      color: #b00;
+      font-size: 1.0rem;
+      font-weight: bold;
+      margin: 1rem auto;
+      padding: 0.5rem;
+    }
+    .section-title {
+      font-size: 1.25rem;
+      margin: 1rem 2rem 0.5rem;
+      font-weight: bold;
+      color: #333;
+    }
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      padding: 0 2rem;
+    }
+    .card {
+      background: white;
+      padding: 1rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .card svg {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 0.5rem;
+    }
+    .label { font-size: 1.1rem; color: #555; }
+    .value { font-size: 1.6rem; font-weight: bold; color: #222; }
+    .panels { padding: 0 2rem 1rem; overflow-x: auto; }
+    .panel-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .panel-table th { background: #0288d1; color: white; padding: 0.5rem 0.75rem; text-align: center; font-weight: bold; white-space: nowrap; }
+    .panel-table th.row-label { text-align: left; }
+    .panel-table td { padding: 0.4rem 0.75rem; text-align: center; border-bottom: 1px solid #eee; white-space: nowrap; }
+    .panel-table td.row-label { text-align: left; font-weight: bold; color: #0288d1; background: #f0f8ff; white-space: nowrap; }
+    .panel-table tr:last-child td { border-bottom: none; }
+    .panel-table td.low { background: #fff8e1; }
+    .panel-table td.ok { background: #e8f5e9; }
+    .panel-table td.off { background: #fafafa; color: #aaa; }
+    .system-info { margin: 0.25rem 0; }
+    .system-info .info-line { font-size: 1rem; margin: 0.25rem 2.5rem; }
+    .footer { text-align: center; padding: 1rem; font-size: 0.95rem; color: #666; }
+    .footer_vers { text-align: center; padding: 1rem; font-size: 0.80rem; color: #666; }
+    button { display: block; margin: 1rem auto; padding: 0.5rem 1rem; font-size: 1rem; }
+    .net-icon { stroke: var(--stroke-color, black); } /* default stroke color = black */
+
+    /* Tab navigation */
+    .tab-nav {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      border-bottom: 2px solid #0288d1;
+      margin-top: 0.5rem;
+    }
+    .tab-btn {
+      padding: 0.6rem 1.4rem;
+      border: none;
+      background: #e3f2fd;
+      color: #01579b;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 8px 8px 0 0;
+      margin-right: 4px;
+      transition: background 0.2s;
+    }
+    .tab-btn.active {
+      background: #0288d1;
+      color: white;
+    }
+    .tab-btn:hover:not(.active) { background: #bbdefb; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* History tab styles */
+    .history-controls {
+      display: flex;
+      gap: 0.5rem;
+      padding: 1rem 2rem 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .history-controls button {
+      display: inline-block;
+      margin: 0;
+      padding: 0.4rem 0.9rem;
+      font-size: 0.9rem;
+      border: 2px solid #0288d1;
+      border-radius: 6px;
+      background: white;
+      color: #0288d1;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .history-controls button.active {
+      background: #0288d1;
+      color: white;
+    }
+    .history-controls button:hover:not(.active) { background: #e3f2fd; }
+    .chart-container {
+      position: relative;
+      height: 300px;
+      margin: 0.5rem 2rem;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      padding: 1rem;
+    }
+    .history-table-wrap {
+      margin: 1rem 2rem;
+      overflow-x: auto;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .history-table th {
+      background: #0288d1;
+      color: white;
+      padding: 0.6rem 1rem;
+      text-align: left;
+    }
+    .history-table td {
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid #eee;
+    }
+    .history-table tr:last-child td { border-bottom: none; }
+    .history-table tr:nth-child(even) td { background: #f5faff; }
+    .history-empty {
+      text-align: center;
+      color: #888;
+      padding: 2rem;
+      font-size: 1rem;
+    }
+    .history-clear-btn {
+      display: inline-block;
+      margin: 0 0 0 auto;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.85rem;
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ef9a9a;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .history-clear-btn:hover { background: #ffcdd2; }
+    .history-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin: 0.5rem 2rem 1rem;
+    }
+    .history-stat-card {
+      background: white;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+      text-align: center;
+    }
+    .history-stat-card .h-label { font-size: 0.85rem; color: #666; }
+    .history-stat-card .h-value { font-size: 1.4rem; font-weight: bold; color: #01579b; }
+
+    /* Alerts */
+    .alerts-wrap { padding: 1.5rem 2rem; max-width: 800px; }
+    .alert-card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-left: 5px solid #ffa000;
+    }
+    .alert-card.alert-critical { border-left-color: #e53935; }
+    .alert-icon { font-size: 1.8rem; flex-shrink: 0; }
+    .alert-body { flex: 1; }
+    .alert-title { font-weight: bold; font-size: 1rem; color: #333; }
+    .alert-detail { font-size: 0.85rem; color: #666; margin-top: 0.2rem; }
+    .alert-date { font-size: 0.78rem; color: #aaa; margin-top: 0.2rem; }
+    .alert-dismiss { flex-shrink: 0; }
+    .alert-dismiss-btn {
+      background: none;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 0.3rem 0.7rem;
+      cursor: pointer;
+      color: #888;
+      font-size: 0.85rem;
+    }
+    .alert-dismiss-btn:hover { background: #f5f5f5; }
+    .alerts-badge {
+      background: #e53935;
+      color: white;
+      border-radius: 10px;
+      padding: 1px 6px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+    .alerts-empty { text-align: center; color: #888; padding: 3rem 1rem; font-size: 1rem; }
+
+    /* Settings */
+    .settings-wrap { padding: 1.5rem 2rem 3rem; max-width: 640px; }
+    .settings-section-title { font-weight: bold; color: #0288d1; font-size: 1rem; margin: 1.5rem 0 0.75rem; border-bottom: 2px solid #e3f2fd; padding-bottom: 0.3rem; }
+    .settings-group { background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); padding: 0.5rem 1rem; margin-bottom: 0.5rem; }
+    .settings-row { display: flex; align-items: flex-start; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0; }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-label { min-width: 140px; font-weight: bold; color: #333; font-size: 0.9rem; padding-top: 0.35rem; }
+    .settings-input-row { display: flex; flex-direction: column; gap: 0.2rem; flex: 1; }
+    .settings-input { padding: 0.4rem 0.7rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.95rem; width: 100%; box-sizing: border-box; }
+    .settings-input:focus { outline: none; border-color: #0288d1; box-shadow: 0 0 0 2px rgba(2,136,209,0.15); }
+    .settings-hint { font-size: 0.78rem; color: #888; }
+    .settings-actions { margin-top: 1.5rem; display: flex; align-items: center; gap: 1rem; }
+    .settings-save-btn { padding: 0.6rem 1.4rem; background: #0288d1; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+    .settings-save-btn:hover { background: #0277bd; }
+    .settings-saved-msg { color: #43a047; font-weight: bold; font-size: 0.9rem; }
+
+    /* Roof Map */
+    .roofmap-wrap { padding: 1.5rem 2rem 2rem; }
+    .roofmap-section-label { font-weight: bold; color: #0288d1; margin: 1rem 0 0.5rem; font-size: 0.9rem; }
+    .roofmap-row { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; align-items: flex-end; }
+    .roofmap-row.indent1 { padding-left: 3.5rem; }
+    .roofmap-row.indent2 { padding-left: 0; }
+    .panel-tile {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.10);
+      padding: 0.6rem 0.75rem;
+      min-width: 90px;
+      text-align: center;
+      border-top: 4px solid #ccc;
+      transition: border-color 0.3s;
+    }
+    .panel-tile.status-online  { border-top-color: #43a047; }
+    .panel-tile.status-dark    { border-top-color: #90a4ae; }
+    .panel-tile.status-error   { border-top-color: #e53935; }
+    .panel-tile.status-low     { border-top-color: #ffa000; }
+    .panel-tile .pt-num   { font-size: 0.7rem; color: #888; }
+    .panel-tile .pt-watts { font-size: 1.3rem; font-weight: bold; color: #01579b; }
+    .panel-tile .pt-temp  { font-size: 0.75rem; color: #666; }
+    .panel-tile .pt-status { font-size: 0.7rem; margin-top: 2px; }
+    .panel-tile.status-online .pt-status  { color: #43a047; }
+    .panel-tile.status-dark .pt-status    { color: #90a4ae; }
+    .panel-tile.status-error .pt-status   { color: #e53935; }
+    .panel-tile.status-low .pt-status     { color: #ffa000; }
+    .roofmap-spacer { min-width: 90px; }
+
+    /* History legend toggle buttons */
+    .history-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.5rem 2rem 0;
+    }
+    .legend-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      border: 2px solid #ddd;
+      border-radius: 20px;
+      background: white;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: #333;
+      transition: opacity 0.2s, border-color 0.2s;
+    }
+    .legend-btn:hover { border-color: #aaa; }
+    .legend-btn.legend-hidden { opacity: 0.4; }
+    .legend-swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Expanded History — per-panel grid */
+    .expanded-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      padding: 1rem 2rem 2rem;
+    }
+    .panel-chart-card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      padding: 0.75rem;
+    }
+    .panel-chart-card .panel-chart-title {
+      font-weight: bold;
+      color: #01579b;
+      font-size: 0.95rem;
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-chart-card .panel-chart-serial {
+      font-size: 0.7rem;
+      color: #888;
+      font-weight: normal;
+    }
+    .panel-chart-canvas-wrap { position: relative; height: 140px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 onclick="manualRefresh()">
+     <span title="Click to refresh">
+       <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFD700" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6.76 4.84l-1.8-1.79L3.17 4.84 4.93 6.6 6.76 4.84zm10.45 14.32l1.79 1.8 1.79-1.8-1.8-1.79-1.78 1.79zM12 4V1h-1v3h1zm0 16v3h1v-3h-1zm8.49-8.49h3v-1h-3v1zM1 11.5v1h3v-1H1zm2.34 7.95l1.79-1.8-1.8-1.79-1.79 1.8 1.8 1.79zM17.25 6.75l1.79-1.79-1.8-1.8-1.79 1.8 1.8 1.79zM12 7a5 5 0 100 10 5 5 0 000-10z"/>
+       </svg>
+     PVS Solar Energy Dashboard
+     </span>
+    </h1>
+  </header>
+
+  <div id="warning"></div>
+
+  <!-- Tab navigation -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('dashboard')">☀️ Dashboard</button>
+    <button class="tab-btn" onclick="switchTab('history')">📈 History</button>
+    <button class="tab-btn" onclick="switchTab('expanded')">🔬 Expanded History</button>
+    <button class="tab-btn" onclick="switchTab('roofmap')">🏠 Roof Map</button>
+    <button class="tab-btn" onclick="switchTab('alerts')" id="alerts-tab-btn">🔔 Alerts <span id="alerts-badge" class="alerts-badge" style="display:none">0</span></button>
+    <button class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</button>
+  </div>
+
+  <!-- Dashboard Tab -->
+  <div class="tab-pane active" id="tab-dashboard">
+    <section>
+      <div class="section-title">Power Performance</div>
+      <div class="dashboard" id="today"></div>
+    </section>
+
+    <section>
+      <div class="section-title">System Voltage</div>
+      <div class="dashboard" id="systemvolts"></div>
+    </section>
+
+    <section>
+      <div class="section-title">Inverter Panel Grid</div>
+      <div class="panels" id="panels"></div>
+    </section>
+
+    <section class="system-info">
+      <div class="section-title">System Information</div>
+      <div class="info-line" id="gateway"></div>
+      <div class="info-line" id="ip"></div>
+      <div class="info-line" id="serial"></div>
+      <div class="info-line" id="hwver"></div>
+      <div class="info-line" id="swver"></div>
+      <div class="info-line" id="state"></div>
+      <div class="info-line" id="memused"></div>
+      <div class="info-line" id="panid"></div>
+      </section>
+
+    <div class="footer" id="updated">Last updated: ...</div>
+    <button onclick="manualRefresh()">🔄 Refresh Now</button>
+  </div>
+
+  <!-- History Tab -->
+  <div class="tab-pane" id="tab-history">
+    <div class="history-controls">
+      <button class="active" id="hbtn-hours" onclick="showHistory('hours')">Hourly</button>
+      <button id="hbtn-days" onclick="showHistory('days')">Daily</button>
+      <button id="hbtn-months" onclick="showHistory('months')">Monthly</button>
+      <button id="hbtn-years" onclick="showHistory('years')">Yearly</button>
+      <button class="history-clear-btn" onclick="clearHistory()">🗑 Clear History</button>
+    </div>
+    <div class="history-stats" id="history-stats"></div>
+    <div id="historyLegend" class="history-legend"></div>
+    <div class="chart-container"><canvas id="historyChart"></canvas></div>
+    <div class="history-table-wrap">
+      <table class="history-table" id="historyTable">
+        <thead id="historyTableHead"></thead>
+        <tbody id="historyTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Expanded History Tab — per-panel graphs -->
+  <div class="tab-pane" id="tab-expanded">
+    <div class="history-controls" style="flex-wrap:wrap;gap:0.75rem;align-items:center">
+      <button class="active" id="ebtn-hours" onclick="showExpandedHistory('hours')">Hourly</button>
+      <button id="ebtn-days" onclick="showExpandedHistory('days')">Daily</button>
+      <button id="ebtn-months" onclick="showExpandedHistory('months')">Monthly</button>
+      <button id="ebtn-years" onclick="showExpandedHistory('years')">Yearly</button>
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-left:1rem;flex-wrap:wrap">
+        <label style="font-size:0.9rem;color:#333;white-space:nowrap">
+          End date:
+          <input type="date" id="expanded-end-date" style="margin-left:0.3rem;padding:0.3rem 0.5rem;border:1px solid #ccc;border-radius:6px;font-size:0.9rem" />
+        </label>
+        <label style="font-size:0.9rem;color:#333;white-space:nowrap;display:flex;align-items:center;gap:0.5rem">
+          <input type="range" id="expanded-days-slider" min="1" max="90" value="30"
+            style="width:160px;accent-color:#0288d1"
+            oninput="document.getElementById('expanded-days-label').textContent=this.value+' day'+(this.value==1?'':'s')" />
+          <span id="expanded-days-label" style="min-width:55px">30 days</span>
+        </label>
+        <button class="history-controls" style="padding:0.35rem 0.9rem;font-size:0.9rem;border:2px solid #0288d1;border-radius:6px;background:white;color:#0288d1;cursor:pointer;font-weight:bold" onclick="showExpandedHistory(currentExpandedView)">Apply</button>
+      </div>
+    </div>
+    <div id="expandedGrid" class="expanded-grid"></div>
+  </div>
+
+  <!-- Roof Map Tab -->
+  <div class="tab-pane" id="tab-roofmap">
+    <div style="padding:1rem 2rem 0; color:#666; font-size:0.9rem;">Live output for each panel in its physical roof position. Updates every 2 minutes.</div>
+    <div class="roofmap-wrap" id="roofmapWrap"></div>
+  </div>
+
+  <!-- Alerts Tab -->
+  <div class="tab-pane" id="tab-alerts">
+    <div class="alerts-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <div style="color:#666;font-size:0.9rem">Panels producing less than 80% of the fleet daily average.</div>
+        <button class="settings-save-btn" style="background:#e53935;font-size:0.85rem;padding:0.4rem 1rem" onclick="dismissAllAlerts()">Dismiss All</button>
+      </div>
+      <div id="alerts-list"></div>
+    </div>
+  </div>
+
+  <!-- Settings Tab -->
+  <div class="tab-pane" id="tab-settings">
+    <div class="settings-wrap">
+      <div class="settings-section-title">🔌 PVS Connection</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <label class="settings-label">PVS IP Address</label>
+          <div class="settings-input-row">
+            <input class="settings-input" id="setting-ip" type="text" placeholder="192.168.1.44" style="max-width:200px"/>
+            <span class="settings-hint">Local IP of your SunPower PVS5 on your home network</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Username</label>
+          <div class="settings-input-row">
+            <div class="settings-input" style="background:#f5f5f5;color:#888;cursor:default">ssm_owner</div>
+            <span class="settings-hint">Fixed — SunPower owner account username</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Password</label>
+          <div class="settings-input-row">
+            <input class="settings-input" id="setting-pass" type="password" placeholder="••••••" style="max-width:200px"/>
+            <span class="settings-hint">Usually the last 5 characters of your PVS serial number (shown in System Information on the Dashboard)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">🔄 Data Collection</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <label class="settings-label">Poll Interval</label>
+          <div class="settings-input-row">
+            <select class="settings-input" id="setting-interval" style="max-width:200px">
+              <option value="60">1 minute</option>
+              <option value="120" selected>2 minutes</option>
+              <option value="300">5 minutes</option>
+              <option value="600">10 minutes</option>
+            </select>
+            <span class="settings-hint">How often to collect data from PVS (also sets dashboard refresh)</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Prune After</label>
+          <div class="settings-input-row">
+            <select class="settings-input" id="setting-prune" style="max-width:200px">
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="180">180 days</option>
+              <option value="365">1 year</option>
+            </select>
+            <span class="settings-hint">Keep full 2-minute samples for this long, then compress to hourly</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">🔔 Alerts &amp; SMS</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <label class="settings-label">SMS Alerts</label>
+          <div class="settings-input-row">
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer">
+              <input type="checkbox" id="setting-sms-enable" style="width:18px;height:18px" />
+              <span>Enable text message alerts</span>
+            </label>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Alert Phone #</label>
+          <div class="settings-input-row">
+            <input class="settings-input" id="setting-phone" type="tel" placeholder="+14085551234" style="max-width:220px"/>
+            <span class="settings-hint">E.164 format e.g. +14082214101 — sent via macOS Messages app</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Alert Threshold</label>
+          <div class="settings-input-row">
+            <select class="settings-input" id="setting-threshold" style="max-width:200px">
+              <option value="70">70% of fleet average</option>
+              <option value="80" selected>80% of fleet average</option>
+              <option value="85">85% of fleet average</option>
+              <option value="90">90% of fleet average</option>
+            </select>
+            <span class="settings-hint">Alert when a panel output drops below this % of the daily fleet average</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Alert Check Time</label>
+          <div class="settings-input-row">
+            <select class="settings-input" id="setting-alert-hour" style="max-width:200px">
+              <option value="0">12:00 AM (midnight)</option>
+              <option value="1">1:00 AM</option>
+              <option value="2">2:00 AM</option>
+              <option value="3">3:00 AM</option>
+              <option value="4">4:00 AM</option>
+              <option value="5">5:00 AM</option>
+              <option value="6" selected>6:00 AM</option>
+              <option value="7">7:00 AM</option>
+              <option value="8">8:00 AM</option>
+              <option value="9">9:00 AM</option>
+              <option value="10">10:00 AM</option>
+              <option value="11">11:00 AM</option>
+              <option value="12">12:00 PM (noon)</option>
+              <option value="13">1:00 PM</option>
+              <option value="14">2:00 PM</option>
+              <option value="15">3:00 PM</option>
+              <option value="16">4:00 PM</option>
+              <option value="17">5:00 PM</option>
+              <option value="18">6:00 PM</option>
+              <option value="19">7:00 PM</option>
+              <option value="20">8:00 PM</option>
+              <option value="21">9:00 PM</option>
+              <option value="22">10:00 PM</option>
+              <option value="23">11:00 PM</option>
+            </select>
+            <span class="settings-hint">Time of day to check yesterday's panel performance and send alerts</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Min Fleet Output</label>
+          <div class="settings-input-row">
+            <select class="settings-input" id="setting-min-fleet" style="max-width:200px">
+              <option value="0">0 kW (no filter)</option>
+              <option value="20" selected>20 kW</option>
+              <option value="40">40 kW</option>
+              <option value="60">60 kW</option>
+              <option value="80">80 kW</option>
+              <option value="100">100 kW</option>
+              <option value="120">120 kW</option>
+              <option value="140">140 kW</option>
+              <option value="160">160 kW</option>
+              <option value="180">180 kW</option>
+              <option value="200">200 kW</option>
+              <option value="220">220 kW</option>
+              <option value="240">240 kW</option>
+              <option value="260">260 kW</option>
+              <option value="280">280 kW</option>
+              <option value="300">300 kW</option>
+            </select>
+            <span class="settings-hint">Minimum fleet output to include a sample in alert calculations (filters night/clouds)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">🌤 Weather Location</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <label class="settings-label">Latitude</label>
+          <div class="settings-input-row">
+            <input class="settings-input" id="setting-lat" type="number" step="0.0001" placeholder="37.2358" style="max-width:160px"/>
+            <span class="settings-hint">Decimal degrees — used for temperature overlay in History charts</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label">Longitude</label>
+          <div class="settings-input-row">
+            <input class="settings-input" id="setting-lon" type="number" step="0.0001" placeholder="-121.9624" style="max-width:160px"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">⚡ PG&amp;E Data</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <label class="settings-label">Usage CSV File</label>
+          <div class="settings-input-row">
+            <div style="display:flex;gap:0.5rem;align-items:center">
+              <input class="settings-input" id="setting-pge-file" type="file" accept=".csv" style="flex:1" />
+            </div>
+            <span class="settings-hint">Download from pge.com → My Energy → Energy Use Details → Export. Select the electric interval data CSV.</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label class="settings-label"></label>
+          <div class="settings-input-row">
+            <div style="display:flex;gap:0.75rem;align-items:center">
+              <button class="settings-save-btn" style="background:#43a047" onclick="importPgeFile()">📥 Import CSV</button>
+              <span id="pge-import-msg" style="font-size:0.9rem;color:#666"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-actions">
+        <button class="settings-save-btn" onclick="saveSettings()">💾 Save &amp; Reload</button>
+        <span class="settings-saved-msg" id="settings-saved-msg"></span>
+      </div>
+
+      <div class="settings-section-title" style="margin-top:2rem">ℹ️ Current URL Parameters</div>
+      <div class="settings-group">
+        <div class="settings-hint" id="settings-current-url" style="font-family:monospace; padding:0.5rem; background:#f5f5f5; border-radius:6px; word-break:break-all;"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const REFRESH_INTERVAL = 2 * 60 * 1000; // 2 minutes
+const params = new URLSearchParams(window.location.search);
+let stopFetch = false;
+let refreshTmrID = null;  // holds the interval ID
+
+// If credentials provided but no IP -> show persistent warning and stop auto fetch
+if ((params.get('user') || params.get('pass')) && !params.get('ip')) {
+  document.getElementById('warning').textContent =
+    "⚠ Credentials provided without IP address. Please correct your browser URL (see documentation).";
+  stopFetch = true;
+}
+
+function buildProxyUrl() {
+  // Because proxy serves both static page and /devices from the same origin (port 5000),
+  // use relative URL to invoke it.
+  let url = '/devices';
+  const qs = new URLSearchParams();
+  if (params.get('ip')) qs.set('ip', params.get('ip'));
+  if (params.get('user')) qs.set('user', params.get('user'));
+  if (params.get('pass')) qs.set('pass', params.get('pass'));
+  const q = qs.toString();
+  if (q) url += '?' + q;
+  return url;
+}
+
+function manualRefresh() {
+  fetchData();
+  if (refreshTmrID != null) {
+   clearInterval(refreshTmrID);
+  //console.log("Stop RefreshID: " + refreshTmrID);
+  }
+  refreshTmrID = setInterval(fetchData, REFRESH_INTERVAL);
+  //console.log("Start RefreshID: " + refreshTmrID);
+}
+
+// Run Once at startup, populate page with data and start refresh timer
+if (!stopFetch) {
+  fetchData();
+  refreshTmrID = setInterval(fetchData, REFRESH_INTERVAL);
+}
+
+function getIpFromUrl(defaultIp) {
+  const params = new URLSearchParams(window.location.search);
+  for (const [key, value] of params.entries()) {
+    if (key.toLowerCase() === 'ip' && value) {
+      return value;
+    }
+  }
+  return defaultIp;
+}
+
+// fetchData() supports old firmware (no auth) and the newer firmware (uses auth).
+async function fetchData() {
+  if (stopFetch) return;
+
+  document.getElementById('updated').textContent = "Refreshing Data ...";
+
+  const IP_ADDR = getIpFromUrl("172.27.153.1");
+  const DEVICE_LIST = "/cgi-bin/dl_cgi/devices/list";
+  const URL_NO_AUTH = "http://" + IP_ADDR + DEVICE_LIST;
+  const URL_AUTH = buildProxyUrl();
+  let res = null;
+  let urlStr = "";
+
+  try {
+    if (!params.get('user') && !params.get('pass')) {
+      //console.log("Old Firmware, Credentials not used.");
+      urlStr = URL_NO_AUTH;
+      res = await fetch(URL_NO_AUTH);
+    }
+    else {
+      //console.log("New Firmware, Credentials used.");
+      urlStr = URL_AUTH;
+      res = await fetch(URL_AUTH, { method: 'GET' });
+    }
+
+    if (!res.ok) {
+      const text = await res.text().catch(()=>'');
+      // If no credentials and gateway replies 403 -> warn user that firmware needs auth
+      if (res.status === 403 && !(params.get('user') && params.get('pass'))) {
+
+        document.getElementById("updated").innerHTML = `
+        <div>Error loading data</div>
+        <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #b00;">Failed URL: ${urlStr}</div>
+        `;
+
+        document.getElementById('warning').textContent =
+          "⚠ Your PVS6 firmware appears to require authentication. Please provide credentials per Dashboard documentation.";
+        stopFetch = true;
+        return;
+      }
+
+      // If credentials provided but 403 -> auth failed
+      if (res.status === 403 && (params.get('user') && params.get('pass'))) {
+        document.getElementById('warning').textContent =
+          "⚠ Authentication failed. Check username/password in URL.";
+
+        document.getElementById("updated").innerHTML = `
+        <div>Error loading data</div>
+        <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #b00;">Check URL Credentials</div>
+        `;
+
+        stopFetch = true;
+        return;
+      }
+
+      // otherwise show the proxy message in the updated area and stop
+      document.getElementById('updated').innerHTML = `
+      <div>Error loading data</div>
+      <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #b00;">HTTP ${res.status}</div>
+      <pre style="white-space:pre-wrap">${text}</pre>`;
+      stopFetch = true;
+      return;
+    }
+
+    const data = await res.json();
+    const devices = data.devices || [];
+
+    const meterP = devices.find(d => d.TYPE === "PVS5-METER-P");
+    const gateway = devices.find(d => d.DEVICE_TYPE === "PVS");
+    const EXCLUDED_SERIALS = new Set(["450051739003329", "450051739006552"]);
+    // Filter excluded, then sort by the physical panel number map
+    const inverters = devices
+      .filter(d => d.TYPE === "SOLARBRIDGE" && !EXCLUDED_SERIALS.has(d.SERIAL))
+      .sort((a, b) => {
+        const pa = SERIAL_TO_PANEL[a.SERIAL] || 999;
+        const pb = SERIAL_TO_PANEL[b.SERIAL] || 999;
+        return pa - pb;
+      });
+    lastInverters = inverters;  // update global for roof map
+
+    const productionKwRaw = parseFloat(meterP?.p_3phsum_kw || 0);
+    // Fallback: if meter reads zero but inverters are producing, sum inverter output
+    const inverterSumKw = inverters.reduce((sum, inv) => sum + parseFloat(inv.p_3phsum_kw || 0), 0);
+    const usingInverterFallback = productionKwRaw <= 0.005 && inverterSumKw > 0.005;
+    const productionKw = usingInverterFallback ? inverterSumKw : (productionKwRaw <= 0.005 ? 0 : productionKwRaw);
+    const lifetimeKwh = parseFloat(meterP?.net_ltea_3phsum_kwh || 0);
+    // Voltage: meters don't report it, so average inverter AC voltage as fallback
+    const invVoltages = inverters.map(inv => parseFloat(inv.vln_3phavg_v || 0)).filter(v => v > 0);
+    const avgInvVoltage = invVoltages.length ? invVoltages.reduce((a,v)=>a+v,0)/invVoltages.length : 0;
+    const voltageSystem = avgInvVoltage * 2;
+    const voltageL1 = avgInvVoltage;
+    const voltageL2 = avgInvVoltage;
+    const updateTime = meterP?.CURTIME || meterP?.DATATIME || "";
+
+    const prodcolor = productionKw > 0.0 ? 'yellow' : 'blue';
+
+
+    // display-safe strings for numeric values
+    const lifetimeKwhDisplay = isNaN(lifetimeKwh) ? "N/A" : lifetimeKwh.toFixed(2);
+    const productionKwDisplay = isNaN(productionKw) ? "N/A" : productionKw.toFixed(2);
+
+    const voltageSystemDisplay = isNaN(voltageSystem) ? "N/A" : voltageSystem.toFixed(1);
+    const voltageL1Display = isNaN(voltageL1) ? "N/A" : voltageL1.toFixed(1);
+    const voltageL2Display = isNaN(voltageL2) ? "N/A" : voltageL2.toFixed(1);
+
+
+    document.getElementById("today").innerHTML = `
+      <div class="card">
+        <svg fill="#3c5" viewBox="0 0 48 48"><path d="M24 6c-10.1 0-18 7.9-18 18s7.9 18 18 18 18-7.9 18-18-7.9-18-18-18zm0 32c-7.7 0-14-6.3-14-14s6.3-14 14-14 14 6.3 14 14-6.3 14-14 14z"/></svg>
+        <div class="label">Lifetime Solar</div>
+        <div class="value">${lifetimeKwhDisplay} kWh</div>
+      </div>
+      <div class="card">
+        <svg id="productionIcon" class="pout-icon" viewBox="0 0 48 48"><path d="M24 6c-10.1 0-18 7.9-18 18s7.9 18 18 18 18-7.9 18-18-7.9-18-18-18zm0 32c-7.7 0-14-6.3-14-14s6.3-14 14-14 14 6.3 14 14-6.3 14-14 14z"/></svg>
+        <div class="label">Solar Output${usingInverterFallback ? ' <span style="font-size:0.7rem;color:#888">(inverters)</span>' : ''}</div>
+        <div class="value">${productionKwDisplay} kW</div>
+      </div>
+      <div class="card" id="accumulatedCard">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFA000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        <div class="label">Accumulated Total</div>
+        <div class="value" id="accumulatedValue">— kWh</div>
+      </div>
+
+    `;
+
+    document.getElementById('productionIcon').setAttribute('fill', prodcolor); // Apply color to Production Icon
+
+    document.getElementById("systemvolts").innerHTML = `
+      <div class="card">
+      <svg fill="#fbc02d" width="18" height="18" viewBox="0 0 24 24" style="vertical-align: middle;"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+      <div class="label">System Voltage (L1+L2) <span style="font-size:0.7rem;color:#888">(inverters)</span></div>
+       <div class="value">${voltageSystemDisplay} Vac</div>
+      </div>
+      <div class="card">
+      <svg fill="#fbc02d" width="18" height="18" viewBox="0 0 24 24" style="vertical-align: middle;"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+      <div class="label">L1 Voltage</div>
+       <div class="value">${voltageL2Display} Vac</div>
+      </div>
+      <div class="card">
+      <svg fill="#fbc02d" width="18" height="18" viewBox="0 0 24 24" style="vertical-align: middle;"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+      <div class="label">L2 Voltage</div>
+       <div class="value">${voltageL2Display} Vac</div>
+      </div>
+    `;
+
+
+
+    const maxKw = Math.max(...inverters.map(inv => parseFloat(inv.p_3phsum_kw || 0)));
+
+    const panelHeaders = inverters.map((inv, i) => `<th>Panel ${i+1}</th>`).join('');
+
+    const rows = {
+      status:  { label: 'Status',        fn: (inv, kw, max) => {
+        const isOff = kw < 0.005;
+        return { val: isOff ? 'Dark' : 'Online', cls: isOff ? 'off' : 'ok' };
+      }},
+      watts:   { label: 'Output (W)',    fn: (inv, kw, max) => ({ val: Math.round(kw * 1000) + ' W', cls: kw < 0.005 ? 'off' : (kw <= 0.85 * max ? 'low' : 'ok') }) },
+      acv:     { label: 'AC Voltage',    fn: (inv) => { const v = parseFloat(inv.vln_3phavg_v||0); return { val: isNaN(v)||v===0 ? '—' : v.toFixed(1)+' V', cls: '' }; }},
+      dcv:     { label: 'DC Voltage',    fn: (inv) => { const v = parseFloat(inv.v_mppt1_v||0);  return { val: isNaN(v)||v===0 ? '—' : v.toFixed(1)+' V', cls: '' }; }},
+      dca:     { label: 'DC Current',    fn: (inv) => { const v = parseFloat(inv.i_mppt1_a||0);  return { val: isNaN(v)||v===0 ? '—' : v.toFixed(2)+' A', cls: '' }; }},
+      temp:    { label: 'Temperature',   fn: (inv) => { const c = parseFloat(inv.t_htsnk_degc||0); const f = Math.round(c*9/5+32); return { val: isNaN(c)||c===0 ? '—' : `${c}°C (${f}°F)`, cls: '' }; }},
+      model:   { label: 'Model',         fn: (inv) => ({ val: (inv.MODEL || '—').replace('AC_Module_Type_', 'Type '), cls: '' }) },
+      modSn:   { label: 'Panel S/N',     fn: (inv) => ({ val: inv.MOD_SN || '—', cls: '' }) },
+      serial:  { label: 'Inverter S/N',  fn: (inv) => ({ val: inv.SERIAL || '—', cls: '' }) },
+    };
+
+    const tableRows = Object.values(rows).map(row => {
+      const cells = inverters.map(inv => {
+        const kwRaw = parseFloat(inv.p_3phsum_kw || 0);
+        const { val, cls } = row.fn(inv, kwRaw, maxKw);
+        return `<td class="${cls}">${val}</td>`;
+      }).join('');
+      return `<tr><td class="row-label">${row.label}</td>${cells}</tr>`;
+    }).join('');
+
+    document.getElementById("panels").innerHTML = `
+      <table class="panel-table">
+        <thead><tr><th class="row-label"></th>${panelHeaders}</tr></thead>
+        <tbody>${tableRows}</tbody>
+      </table>`;
+
+    if (!inverters || inverters.length === 0) {
+        document.getElementById("panels").innerHTML = `<div style="padding:1rem 2rem;color:#888">No Solar Panels Detected</div>`;
+    }
+
+    document.getElementById("gateway").textContent = `Gateway: ${gateway?.MODEL || 'N/A'}`;
+    document.getElementById("ip").textContent = `Gateway IP: ${params.get("ip") || "default"}`;
+    document.getElementById("serial").textContent = `S/N: ${gateway?.SERIAL || 'N/A'}`;
+    document.getElementById("hwver").textContent = `HW Vers: ${gateway?.HWVER || 'N/A'}`;
+    document.getElementById("swver").textContent = `Firmware: ${gateway?.SWVER || 'N/A'}`;
+    document.getElementById("state").textContent = `State: ${gateway?.STATE || 'N/A'}`;
+    document.getElementById("memused").textContent = `Mem Used: ${gateway?.dl_mem_used || 'N/A'}`;
+    document.getElementById("panid").textContent = `Panel ID: ${gateway?.panid || 'N/A'}`;
+
+    // format date:time if present
+    if (updateTime) {
+      const parts = updateTime.split(',');
+      if (parts.length >= 6) {
+        const utcDate = new Date(Date.UTC(
+          parts[0],     // year
+          parts[1] - 1, // month (0-indexed)
+          parts[2],     // day
+          parts[3],     // hour
+          parts[4],     // minute
+          parts[5]      // second
+        ));
+
+        const localTimeString = utcDate.toLocaleString(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'medium'
+        });
+
+        document.getElementById("updated").textContent = `Last updated: ${localTimeString}`;
+      }
+    } else {
+      document.getElementById("updated").textContent = "Last updated: Unknown";
+    }
+
+    // Save data snapshot for history
+    saveHistorySnapshot(productionKw, lifetimeKwh, usingInverterFallback);
+
+    // Update roof map if visible
+    if (document.getElementById('tab-roofmap')?.classList.contains('active')) renderRoofMap();
+
+    // Update alerts badge
+    checkAlertBadge();
+
+    // Fetch accumulated total from database
+    try {
+      const accRes = await fetch('/accumulated');
+      if (accRes.ok) {
+        const accData = await accRes.json();
+        const el = document.getElementById('accumulatedValue');
+        if (el && accData.accumulated_kwh) {
+          el.textContent = accData.accumulated_kwh.toFixed(2) + ' kWh';
+        }
+      }
+    } catch(e) {}
+
+  } catch (err) {
+    document.getElementById("warning").textContent = "⚠ Fetch failed: " + err.message;
+    document.getElementById("updated").innerHTML = `
+     <div>Error loading data</div>
+     <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #b00;">Failed URL: ${urlStr}</div>
+     `;
+    stopFetch = true;
+  }
+}
+</script>
+
+<!-- Chart.js from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<script>
+// ============================================================
+// ALERTS
+// ============================================================
+async function loadAlerts() {
+  const list = document.getElementById('alerts-list');
+  list.innerHTML = '<div class="alerts-empty">Loading...</div>';
+  try {
+    const res = await fetch('/alerts');
+    const data = await res.json();
+    const alerts = data.alerts || [];
+
+    // Update badge
+    updateAlertBadge(alerts.length);
+
+    if (alerts.length === 0) {
+      list.innerHTML = '<div class="alerts-empty">✅ No alerts — all panels performing normally.</div>';
+      return;
+    }
+
+    list.innerHTML = alerts.map(a => {
+      const isCritical = a.pct_of_avg < 60;
+      const date = new Date(a.ts * 1000).toLocaleDateString();
+      return `
+        <div class="alert-card ${isCritical ? 'alert-critical' : ''}">
+          <div class="alert-icon">${isCritical ? '🔴' : '🟡'}</div>
+          <div class="alert-body">
+            <div class="alert-title">Panel ${a.panel_num} underperforming on ${a.date}</div>
+            <div class="alert-detail">
+              Output: <strong>${(a.avg_kw * 1000).toFixed(0)}W</strong> avg
+              — only <strong>${a.pct_of_avg.toFixed(1)}%</strong> of fleet average
+              (${(a.fleet_avg_kw * 1000).toFixed(0)}W)
+            </div>
+            <div class="alert-date">Serial: ${a.serial} &nbsp;·&nbsp; Detected: ${date}</div>
+          </div>
+          <div class="alert-dismiss">
+            <button class="alert-dismiss-btn" onclick="dismissAlert(${a.id})">✕ Dismiss</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    list.innerHTML = `<div class="alerts-empty">⚠ ${e.message}</div>`;
+  }
+}
+
+async function dismissAlert(id) {
+  await fetch(`/alerts/dismiss/${id}`, { method: 'POST' });
+  loadAlerts();
+}
+
+async function dismissAllAlerts() {
+  await fetch('/alerts/dismiss_all', { method: 'POST' });
+  loadAlerts();
+}
+
+function updateAlertBadge(count) {
+  const badge = document.getElementById('alerts-badge');
+  if (!badge) return;
+  if (count > 0) {
+    badge.textContent = count;
+    badge.style.display = 'inline';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// Check alert count on load and periodically
+async function checkAlertBadge() {
+  try {
+    const res = await fetch('/alerts');
+    const data = await res.json();
+    updateAlertBadge((data.alerts || []).length);
+  } catch(e) {}
+}
+
+// ============================================================
+// SETTINGS — stored in localStorage, applied on load
+// ============================================================
+const SETTINGS_KEY = 'solar_settings_v1';
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch(e) { return {}; }
+}
+
+async function initSettings() {
+  const s = loadSettings();
+  const p = new URLSearchParams(window.location.search);
+  document.getElementById('setting-ip').value   = s.ip   || p.get('ip')   || '';
+  document.getElementById('setting-pass').value = s.pass || p.get('pass') || '';
+  const intervalEl = document.getElementById('setting-interval');
+  document.getElementById('settings-current-url').textContent = window.location.href;
+
+  // Load all collector/proxy settings
+  try {
+    const res = await fetch('/settings');
+    if (res.ok) {
+      const cs = await res.json();
+      if (cs.pvs_ip)   document.getElementById('setting-ip').value   = cs.pvs_ip;
+      if (cs.pvs_pass) document.getElementById('setting-pass').value = cs.pvs_pass;
+      if (cs.phone)    document.getElementById('setting-phone').value = cs.phone;
+      if (cs.poll_interval) document.getElementById('setting-interval').value = cs.poll_interval;
+      if (cs.prune_after_days) document.getElementById('setting-prune').value = cs.prune_after_days;
+      if (cs.threshold !== undefined) document.getElementById('setting-threshold').value = Math.round(cs.threshold * 100);
+      if (cs.alert_check_hour !== undefined) document.getElementById('setting-alert-hour').value = cs.alert_check_hour;
+      if (cs.min_fleet_kw !== undefined) document.getElementById('setting-min-fleet').value = cs.min_fleet_kw.toFixed(2);
+      if (cs.sms_enable !== undefined) document.getElementById('setting-sms-enable').checked = cs.sms_enable;
+      if (cs.weather_lat) document.getElementById('setting-lat').value = cs.weather_lat;
+      if (cs.weather_lon) document.getElementById('setting-lon').value = cs.weather_lon;
+    }
+  } catch(e) {}
+}
+
+async function saveSettings() {
+  const ip            = document.getElementById('setting-ip').value.trim();
+  const pass          = document.getElementById('setting-pass').value.trim();
+  const interval      = document.getElementById('setting-interval').value;
+  const prune         = document.getElementById('setting-prune').value;
+  const phone         = document.getElementById('setting-phone').value.trim();
+  const threshold     = document.getElementById('setting-threshold').value;
+  const alertHour     = document.getElementById('setting-alert-hour').value;
+  const minFleet      = document.getElementById('setting-min-fleet').value;
+  const smsEnable     = document.getElementById('setting-sms-enable').checked;
+  const lat           = document.getElementById('setting-lat').value;
+  const lon           = document.getElementById('setting-lon').value;
+
+  if (!ip) { alert('Please enter a PVS IP address'); return; }
+
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ip, pass, interval }));
+
+  // Save all collector/proxy settings
+  try {
+    await fetch('/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pvs_ip: ip,
+        pvs_pass: pass,
+        poll_interval: parseInt(interval),
+        prune_after_days: parseInt(prune),
+        phone,
+        threshold: parseInt(threshold),
+        sms_enable: smsEnable,
+        alert_check_hour: parseInt(alertHour),
+        min_fleet_kw: parseFloat(minFleet),
+        weather_lat: lat ? parseFloat(lat) : undefined,
+        weather_lon: lon ? parseFloat(lon) : undefined,
+      })
+    });
+  } catch(e) {}
+
+  // Rebuild URL and reload
+  const newParams = new URLSearchParams();
+  newParams.set('ip', ip);
+  newParams.set('user', 'ssm_owner');
+  if (pass) newParams.set('pass', pass);
+  const newUrl = window.location.pathname + '?' + newParams.toString();
+
+  document.getElementById('settings-saved-msg').textContent = '✓ Saved! Reloading...';
+  setTimeout(() => { window.location.href = newUrl; }, 800);
+}
+
+// Apply saved interval setting on load
+(function applySettingsOnLoad() {
+  const s = loadSettings();
+  if (s.interval) {
+    // Override REFRESH_INTERVAL — but it's const, so we patch via a global flag
+    window._savedInterval = parseInt(s.interval);
+  }
+})();
+
+async function importPgeFile() {
+  const fileInput = document.getElementById('setting-pge-file');
+  const msgEl = document.getElementById('pge-import-msg');
+
+  if (!fileInput.files || !fileInput.files[0]) {
+    msgEl.textContent = '⚠ Please select a CSV file first';
+    msgEl.style.color = '#e53935';
+    return;
+  }
+
+  const file = fileInput.files[0];
+  msgEl.textContent = `Reading ${file.name}...`;
+  msgEl.style.color = '#666';
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const res = await fetch('/import_pge', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (res.ok) {
+      msgEl.textContent = `✓ Imported ${data.imported} records (${data.date_min} to ${data.date_max})`;
+      msgEl.style.color = '#43a047';
+    } else {
+      msgEl.textContent = `⚠ ${data.error || 'Import failed'}`;
+      msgEl.style.color = '#e53935';
+    }
+  } catch(e) {
+    msgEl.textContent = `⚠ ${e.message}`;
+    msgEl.style.color = '#e53935';
+  }
+}
+
+// ============================================================
+// ROOF MAP — physical panel layout with live data
+// ============================================================
+
+// Serial → Panel number mapping (from original dashboard screenshot)
+const SERIAL_TO_PANEL = {
+  "414051706005940": 1,   // New (replaced old Panel 1)
+  "450051739005667": 2,
+  "450051739005910": 3,
+  "450051739006248": 4,
+  "450051739006249": 5,
+  "450051739006250": 6,
+  "450051739006270": 7,
+  "450051739006273": 8,
+  "450051739006370": 9,
+  "414051706005202": 10,  // New (replaced old Panel 10)
+  "450051739006553": 11,
+  "450051739006772": 12,
+  "450051740000048": 13,
+  "450051740000149": 14,
+  "450051740000530": 15,
+};
+
+// Physical roof layout — panel numbers in position
+// null = empty space/spacer
+const ROOF_LAYOUT = [
+  // Cluster A
+  { label: 'Cluster A', rows: [
+    { indent: false, panels: [null, 10, null] },
+    { indent: false, panels: [null, 12,  7] },
+  ]},
+  // Cluster B
+  { label: 'Cluster B', rows: [
+    { indent: true,  panels: [null, null, null, 6, null, null, null] },
+    { indent: false, panels: [null, 3, 11, 8, 5, null, null] },
+    { indent: false, panels: [15, 13, 9, 2, 14, 1, 4] },
+  ]},
+];
+
+function renderRoofMap() {
+  const wrap = document.getElementById('roofmapWrap');
+  if (!wrap) return;
+
+  // Build panel data map from global inverters array
+  const panelData = {};
+  const _inv = lastInverters || [];
+  const maxKw = _inv.length ? Math.max(..._inv.map(i => parseFloat(i.p_3phsum_kw || 0))) : 1;
+  _inv.forEach(inv => {
+    const panelNum = SERIAL_TO_PANEL[inv.SERIAL];
+    if (!panelNum) return;
+    const kw = parseFloat(inv.p_3phsum_kw || 0);
+    const watts = Math.round(kw * 1000);
+    const temp_c = parseFloat(inv.t_htsnk_degc || 0);
+    const temp_f = Math.round(temp_c * 9/5 + 32);
+    const isOff = kw < 0.005;
+    const isLow = !isOff && kw <= 0.85 * maxKw;
+    const state = (inv.STATE || '').toLowerCase();
+    const statusClass = state === 'error' ? 'error' : isOff ? 'dark' : isLow ? 'low' : 'online';
+    const statusText = state === 'error' ? 'Error' : isOff ? 'Dark' : isLow ? 'Low' : 'Online';
+    panelData[panelNum] = { watts, temp_f, statusClass, statusText };
+  });
+
+  let html = '';
+  ROOF_LAYOUT.forEach(cluster => {
+    html += `<div class="roofmap-section-label">📍 ${cluster.label}</div>`;
+    cluster.rows.forEach(row => {
+      html += `<div class="roofmap-row${row.indent ? ' indent1' : ''}">`;
+      row.panels.forEach(num => {
+        if (num === null) {
+          html += `<div class="roofmap-spacer"></div>`;
+        } else {
+          const d = panelData[num];
+          const statusClass = d ? d.statusClass : 'dark';
+          const watts = d ? d.watts + ' W' : '—';
+          const temp  = d ? d.temp_f + '°F' : '—';
+          const statusText = d ? d.statusText : '—';
+          html += `
+            <div class="panel-tile status-${statusClass}">
+              <div class="pt-num">Panel ${num}</div>
+              <div class="pt-watts">${watts}</div>
+              <div class="pt-temp">${temp}</div>
+              <div class="pt-status">${statusText}</div>
+            </div>`;
+        }
+      });
+      html += `</div>`;
+    });
+  });
+
+  wrap.innerHTML = html;
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'history') showHistory(currentHistoryView);
+  if (name === 'expanded') showExpandedHistory(currentExpandedView);
+  if (name === 'roofmap') renderRoofMap();
+  if (name === 'settings') initSettings();
+  if (name === 'alerts') loadAlerts();
+}
+
+// ============================================================
+// EXPANDED HISTORY — per-panel mini charts, fetched from /history/panels
+// ============================================================
+let currentExpandedView = 'hours';
+let expandedChartInstances = [];
+
+async function showExpandedHistory(period) {
+  currentExpandedView = period;
+
+  ['hours','days','months','years'].forEach(p => {
+    const btn = document.getElementById('ebtn-' + p);
+    if (btn) btn.classList.toggle('active', p === period);
+  });
+
+  // Compute since timestamp from slider + end date
+  const daysBack = parseInt(document.getElementById('expanded-days-slider')?.value || 30);
+  const endDateEl = document.getElementById('expanded-end-date');
+  // Default end date to today if not set
+  if (endDateEl && !endDateEl.value) {
+    const today = new Date();
+    endDateEl.value = today.getFullYear() + '-' +
+      String(today.getMonth()+1).padStart(2,'0') + '-' +
+      String(today.getDate()).padStart(2,'0');
+  }
+  // Parse date parts directly to avoid timezone offset issues
+  const [ey, em, ed] = (endDateEl?.value || new Date().toISOString().slice(0,10)).split('-').map(Number);
+  const endDate = new Date(ey, em-1, ed, 23, 59, 59);  // local midnight
+  const sinceDate = new Date(ey, em-1, ed - daysBack, 0, 0, 0);
+  const sinceTs = Math.floor(sinceDate.getTime() / 1000);
+  const endTs   = Math.floor(endDate.getTime() / 1000);
+
+  console.log(`Expanded history: ${daysBack} days ending ${endDateEl?.value}, since=${new Date(sinceTs*1000).toLocaleDateString()}`);
+
+  const grid = document.getElementById('expandedGrid');
+  grid.innerHTML = '<div style="padding:1rem 2rem;color:#888">Loading per-panel data...</div>';
+
+  // Destroy old chart instances to free memory
+  expandedChartInstances.forEach(c => c.destroy());
+  expandedChartInstances = [];
+
+  let result;
+  try {
+    const res = await fetch(`/history/panels?period=${period}&since=${sinceTs}&end=${endTs}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    result = await res.json();
+  } catch(e) {
+    grid.innerHTML = `<div style="padding:1rem 2rem;color:#b00">⚠ ${e.message}</div>`;
+    return;
+  }
+
+  const { panels, labels } = result;
+  const panelNums = Object.keys(panels)
+    .sort((a,b) => parseInt(a) - parseInt(b))
+    .filter(n => parseInt(n) <= 15);  // exclude any stale out-of-range panel numbers
+
+  if (panelNums.length === 0 || labels.length === 0) {
+    grid.innerHTML = '<div style="padding:1rem 2rem;color:#888">No panel history data yet.</div>';
+    return;
+  }
+
+  grid.innerHTML = panelNums.map(num => `
+    <div class="panel-chart-card">
+      <div class="panel-chart-title">
+        Panel ${num}
+        <span class="panel-chart-serial">${panels[num].serial || ''}</span>
+      </div>
+      <div class="panel-chart-canvas-wrap"><canvas id="panelChart${num}"></canvas></div>
+    </div>
+  `).join('');
+
+  // Find the global max across all panels so every y-axis uses the same scale
+  let globalMaxKw = 0;
+  panelNums.forEach(num => {
+    panels[num].points.forEach(p => {
+      if (p.avg_kw !== null && p.avg_kw > globalMaxKw) globalMaxKw = p.avg_kw;
+    });
+  });
+  const yAxisMax = globalMaxKw > 0 ? Math.ceil(globalMaxKw * 1.1 * 100) / 100 : 1;
+
+  panelNums.forEach(num => {
+    const points = panels[num].points;
+    const chartLabels = points.map(p => p.label);
+    const data = points.map(p => p.avg_kw);
+
+    const ctx = document.getElementById(`panelChart${num}`).getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: chartLabels,
+        datasets: [{
+          data,
+          borderColor: '#FFA000',
+          backgroundColor: 'rgba(255,193,7,0.15)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.3,
+          pointRadius: chartLabels.length > 30 ? 0 : 2,
+          spanGaps: true,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => ` ${ctx.parsed.y?.toFixed(3) ?? 'N/A'} kW`
+            }
+          }
+        },
+        scales: {
+          x: { display: chartLabels.length <= 24, ticks: { maxRotation: 45, font: { size: 9 } } },
+          y: { beginAtZero: true, min: 0, max: yAxisMax, ticks: { font: { size: 9 } } }
+        }
+      }
+    });
+    expandedChartInstances.push(chart);
+  });
+}
+
+// ============================================================
+// HISTORY — fetched from proxy /history API (solar_history.db)
+// ============================================================
+let currentHistoryView = 'hours';
+let historyChartInst = null;
+let lastInverters = [];  // global so roof map can access live data
+
+// saveHistorySnapshot is now a no-op — collector.py handles storage
+function saveHistorySnapshot(productionKw, lifetimeKwh, usingInverterFallback) {}
+
+function clearHistory() {
+  alert('History is stored in solar_history.db on your Mac.\nTo clear it, delete that file and restart solar_collector.py.');
+}
+
+// ============================================================
+// RENDER HISTORY VIEW — fetches from /history API
+// ============================================================
+async function showHistory(period) {
+  currentHistoryView = period;
+
+  ['hours','days','months','years'].forEach(p => {
+    const btn = document.getElementById('hbtn-' + p);
+    if (btn) btn.classList.toggle('active', p === period);
+  });
+
+  // Show loading state
+  document.getElementById('history-stats').innerHTML = '<div style="padding:1rem;color:#888">Loading...</div>';
+  document.getElementById('historyTableBody').innerHTML = '<tr><td colspan="5" class="history-empty">Loading...</td></tr>';
+  document.getElementById('historyTableHead').innerHTML = '';
+  if (historyChartInst) { historyChartInst.destroy(); historyChartInst = null; }
+
+  let result, weatherResult;
+  try {
+    const [res, wRes] = await Promise.all([
+      fetch(`/history?period=${period}`),
+      fetch(`/weather?period=${period}`),
+    ]);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    result = await res.json();
+    weatherResult = wRes.ok ? await wRes.json() : { aggregated: [] };
+  } catch(e) {
+    document.getElementById('history-stats').innerHTML = '';
+    document.getElementById('historyTableBody').innerHTML =
+      `<tr><td colspan="5" class="history-empty">⚠ ${e.message}</td></tr>`;
+    return;
+  }
+
+  const { aggregated: rows, summary } = result;
+
+  if (!rows || rows.length === 0) {
+    document.getElementById('history-stats').innerHTML = '';
+    document.getElementById('historyTableBody').innerHTML =
+      '<tr><td colspan="5" class="history-empty">No history data yet. solar_collector.py collects data every 2 minutes automatically.</td></tr>';
+    return;
+  }
+
+  // Summary stats
+  const firstTs = new Date(summary.first_ts * 1000).toLocaleDateString();
+  document.getElementById('history-stats').innerHTML = `
+    <div class="history-stat-card"><div class="h-label">Accumulated Total</div><div class="h-value">${summary.accumulated_kwh.toFixed(1)} kWh</div></div>
+    <div class="history-stat-card"><div class="h-label">Tracked Since</div><div class="h-value" style="font-size:1rem">${firstTs}</div></div>
+    <div class="history-stat-card"><div class="h-label">Peak Output</div><div class="h-value">${summary.peak_kw.toFixed(2)} kW</div></div>
+    <div class="history-stat-card"><div class="h-label">Avg Production</div><div class="h-value">${summary.avg_kw.toFixed(2)} kW</div></div>
+    <div class="history-stat-card"><div class="h-label">Data Points</div><div class="h-value">${summary.total_snapshots.toLocaleString()}</div></div>
+  `;
+
+  // Chart
+  const labels     = rows.map(r => r.label);
+  const prodData   = rows.map(r => r.avg_production);
+  const energyData = rows.map(r => r.energy_kwh);
+
+  // Overlay PGE data — align by label
+  const pgeRows    = result.pge || [];
+  const pgeLabelMap = {};
+  pgeRows.forEach(r => { pgeLabelMap[r.label] = r; });
+  const importData = labels.map(l => pgeLabelMap[l] ? pgeLabelMap[l].import_kwh : null);
+  const exportData = labels.map(l => pgeLabelMap[l] ? pgeLabelMap[l].export_kwh : null);
+  const hasPge     = pgeRows.length > 0;
+
+  const datasets = [
+    {
+      label: 'Avg Production (kW)',
+      data: prodData,
+      backgroundColor: 'rgba(255,193,7,0.75)',
+      borderColor: '#FFA000',
+      borderWidth: 1,
+      yAxisID: 'yKw',
+      order: 2,
+      type: 'bar'
+    },
+    {
+      label: 'Energy Generated (kWh)',
+      data: energyData,
+      borderColor: '#2e7d32',
+      backgroundColor: 'rgba(46,125,50,0.15)',
+      borderWidth: 2,
+      fill: false,
+      yAxisID: 'yKwh',
+      order: 1,
+      type: 'line',
+      tension: 0.3,
+      pointRadius: rows.length > 48 ? 0 : 3,
+      spanGaps: true,
+    },
+  ];
+
+  // Temperature overlay
+  const weatherRows = weatherResult?.aggregated || [];
+  const weatherMap  = {};
+  weatherRows.forEach(r => { weatherMap[r.label] = r; });
+  const tempData = labels.map(l => weatherMap[l] ? weatherMap[l].avg_temp : null);
+  const hasWeather = weatherRows.length > 0;
+
+  // Actual power used = import + generated - export
+  if (hasPge) {
+    const usedData = labels.map(l => {
+      const pge = pgeLabelMap[l];
+      const solar = rows.find(r => r.label === l);
+      if (!pge || !solar) return null;
+      return parseFloat((pge.import_kwh + solar.energy_kwh - pge.export_kwh).toFixed(3));
+    });
+    datasets.push({
+      label: 'Power Used (kWh)',
+      data: usedData,
+      borderColor: '#00897B',
+      backgroundColor: 'rgba(0,137,123,0.12)',
+      borderWidth: 2,
+      fill: false,
+      yAxisID: 'yKwh',
+      order: 5,
+      type: 'line',
+      tension: 0.3,
+      pointRadius: labels.length > 48 ? 0 : 2,
+      spanGaps: true,
+    });
+  }
+
+  if (hasWeather) {
+    datasets.push({
+      label: 'Avg Temp (°F)',
+      data: tempData,
+      borderColor: '#9C27B0',
+      backgroundColor: 'rgba(156,39,176,0.1)',
+      borderWidth: 2,
+      fill: false,
+      yAxisID: 'yTemp',
+      order: 0,
+      type: 'line',
+      tension: 0.3,
+      pointRadius: labels.length > 48 ? 0 : 2,
+      spanGaps: true,
+      borderDash: [4, 3],
+    });
+  }
+
+  if (hasPge) {
+    datasets.push({
+      label: 'Grid Import (kWh)',
+      data: importData,
+      borderColor: '#e53935',
+      backgroundColor: 'rgba(229,57,53,0.12)',
+      borderWidth: 2,
+      fill: false,
+      yAxisID: 'yKwh',
+      order: 3,
+      type: 'line',
+      tension: 0.3,
+      pointRadius: rows.length > 48 ? 0 : 3,
+      spanGaps: true,
+    });
+    datasets.push({
+      label: 'Grid Export (kWh)',
+      data: exportData,
+      borderColor: '#1565C0',
+      backgroundColor: 'rgba(21,101,192,0.10)',
+      borderWidth: 2,
+      fill: false,
+      yAxisID: 'yKwh',
+      order: 4,
+      type: 'line',
+      tension: 0.3,
+      pointRadius: rows.length > 48 ? 0 : 3,
+      spanGaps: true,
+    });
+  }
+
+  const ctx = document.getElementById('historyChart').getContext('2d');
+  historyChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },  // use custom toggle legend below
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const v = ctx.parsed.y;
+              const unit = ctx.dataset.yAxisID === 'yKwh' ? ' kWh' : ' kW';
+              return ` ${ctx.dataset.label}: ${v?.toFixed(3) ?? 'N/A'}${unit}`;
+            }
+          }
+        }
+      },
+      scales: {
+        yKw:   { type: 'linear', position: 'left',  title: { display: true, text: 'Power (kW)' },   beginAtZero: true },
+        yKwh:  { type: 'linear', position: 'right', title: { display: true, text: 'Energy (kWh)' }, beginAtZero: true, grid: { drawOnChartArea: false } },
+        yTemp: { type: 'linear', position: 'right', title: { display: true, text: 'Temp (°F)' }, grid: { drawOnChartArea: false }, ticks: { color: '#9C27B0' } }
+      }
+    }
+  });
+
+  // Custom clickable legend — each button toggles that dataset
+  const legendWrap = document.getElementById('historyLegend');
+  legendWrap.innerHTML = '';
+  historyChartInst.data.datasets.forEach((ds, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'legend-btn';
+    btn.innerHTML = `<span class="legend-swatch" style="background:${ds.backgroundColor||ds.borderColor}"></span>${ds.label}`;
+    btn.dataset.index = i;
+    btn.onclick = () => {
+      const meta = historyChartInst.getDatasetMeta(i);
+      meta.hidden = !meta.hidden;
+      btn.classList.toggle('legend-hidden', meta.hidden);
+      historyChartInst.update();
+    };
+    legendWrap.appendChild(btn);
+  });
+
+  // Table — include PGE columns when data is available
+  const periodLabel = { hours: 'Hour', days: 'Date', months: 'Month', years: 'Year' }[period];
+  document.getElementById('historyTableHead').innerHTML = `
+    <tr>
+      <th>${periodLabel}</th>
+      <th>Avg Production</th>
+      <th>Peak Production</th>
+      <th>Energy Generated</th>
+      ${hasPge ? '<th style="color:#e53935">Grid Import</th><th style="color:#1565C0">Grid Export</th><th>Net Cost</th>' : ''}
+      ${hasPge ? '<th style="color:#00897B">Power Used</th>' : ''}
+      ${hasWeather ? '<th style="color:#9C27B0">Avg Temp</th>' : ''}
+      <th>Samples</th>
+    </tr>`;
+
+  const revRows = [...rows].reverse();
+  document.getElementById('historyTableBody').innerHTML = revRows.map(r => {
+    const pge = pgeLabelMap[r.label];
+    const wx  = weatherMap[r.label];
+    return `
+    <tr>
+      <td>${r.label}</td>
+      <td>${r.avg_production.toFixed(3)} kW</td>
+      <td>${r.peak_production.toFixed(3)} kW</td>
+      <td>${r.energy_kwh.toFixed(3)} kWh</td>
+      ${hasPge ? `
+        <td>${pge ? pge.import_kwh.toFixed(3)+' kWh' : '—'}</td>
+        <td>${pge ? pge.export_kwh.toFixed(3)+' kWh' : '—'}</td>
+        <td>${pge?.cost_usd != null ? '$'+pge.cost_usd.toFixed(2) : '—'}</td>
+      ` : ''}
+      ${hasPge ? `<td>${pge ? (pge.import_kwh + r.energy_kwh - pge.export_kwh).toFixed(3)+' kWh' : '—'}</td>` : ''}
+      ${hasWeather ? `<td>${wx ? wx.avg_temp.toFixed(1)+'°F' : '—'}</td>` : ''}
+      <td>${r.count}</td>
+    </tr>`;
+  }).join('');
+}
+</script>
+
+<br>
+<div class="footer_vers">Dashboard Version 2.2 • Build 2026.06.1<div>
+<br>
+<br>
+</body>
+</html>
