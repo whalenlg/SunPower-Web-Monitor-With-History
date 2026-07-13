@@ -7,3 +7,8 @@ venv/
 *.pyc
 *.log
 *.err
+solar_history.db
+venv
+.solar_config
+logs/*.log
+logs/*.err
