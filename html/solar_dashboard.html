@@ -886,7 +886,9 @@ async function fetchData() {
     const rows = {
       status:  { label: 'Status',        fn: (inv, kw, max) => {
         const isOff = kw < 0.005;
-        return { val: isOff ? 'Dark' : 'Online', cls: isOff ? 'off' : 'ok' };
+        const isRealError = (inv.STATE||'').toLowerCase() === 'error' && !isOff;
+        return { val: isRealError ? 'Error' : isOff ? 'Dark' : 'Online',
+                 cls: isRealError ? 'off' : isOff ? 'off' : 'ok' };
       }},
       watts:   { label: 'Output (W)',    fn: (inv, kw, max) => ({ val: Math.round(kw * 1000) + ' W', cls: kw < 0.005 ? 'off' : (kw <= 0.85 * max ? 'low' : 'ok') }) },
       acv:     { label: 'AC Voltage',    fn: (inv) => { const v = parseFloat(inv.vln_3phavg_v||0); return { val: isNaN(v)||v===0 ? '—' : v.toFixed(1)+' V', cls: '' }; }},
@@ -1251,8 +1253,9 @@ function renderRoofMap() {
     const isOff = kw < 0.005;
     const isLow = !isOff && kw <= 0.85 * maxKw;
     const state = (inv.STATE || '').toLowerCase();
-    const statusClass = state === 'error' ? 'error' : isOff ? 'dark' : isLow ? 'low' : 'online';
-    const statusText = state === 'error' ? 'Error' : isOff ? 'Dark' : isLow ? 'Low' : 'Online';
+    const isRealError = state === 'error' && !isOff;
+    const statusClass = isRealError ? 'error' : isOff ? 'dark' : isLow ? 'low' : 'online';
+    const statusText  = isRealError ? 'Error' : isOff ? 'Dark' : isLow ? 'Low' : 'Online';
     panelData[panelNum] = { watts, temp_f, statusClass, statusText };
   });
 
