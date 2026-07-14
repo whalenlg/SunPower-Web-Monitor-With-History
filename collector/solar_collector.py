@@ -13,13 +13,32 @@ import requests
 import urllib3
 from datetime import datetime
 
-# ── Configuration ────────────────────────────────────────────────────────────
-PVS_IP       = "192.168.1.44"
-PVS_USER     = "ssm_owner"
-PVS_PASS     = "C0708"
-POLL_INTERVAL    = 120        # seconds between polls (2 minutes)
+# ── Configuration — all user settings live in .solar_config ───────────────
+def _load_config():
+    cfg = {}
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for path in [
+        os.path.join(base, ".solar_config"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), ".solar_config"),
+    ]:
+        if os.path.exists(path):
+            for line in open(path):
+                line = line.strip()
+                if line and "=" in line and not line.startswith("#"):
+                    k, v = line.split("=", 1)
+                    cfg[k.strip()] = v.strip()
+            break
+    return cfg
+
+def _get(key, default, cast=str):
+    return cast(_load_config().get(key, default))
+
+PVS_IP           = _get("PVS_IP",           "192.168.1.44")
+PVS_USER         = _get("PVS_USER",          "ssm_owner")
+PVS_PASS         = _get("PVS_PASS",          "C0708")
+POLL_INTERVAL    = _get("POLL_INTERVAL",     120,   int)
 TIMEOUT_SECS     = 20
-PRUNE_AFTER_DAYS = 90         # keep raw 2-min samples for this many days, then hourly
+PRUNE_AFTER_DAYS = _get("PRUNE_AFTER_DAYS",  90,    int)
 # DB path — read from .solar_config in repo root, fallback to solar_dashboard
 def _resolve_db_path():
     _base = os.path.dirname(os.path.dirname(__file__))  # repo root (parent of collector/)
@@ -255,12 +274,13 @@ SERIAL_TO_PANEL = {
     "450051740000530": 15,
 }
 
-ALERT_CHECK_HOUR = 6      # hour of day (0-23) to run daily alert check (default 6am)
-ALERT_THRESHOLD  = 0.80   # alert if panel produces < 80% of fleet average
-MIN_FLEET_KW     = 0.05   # only check when fleet is actually producing
-MIN_FLEET_KW_SAMPLE = 0.50  # minimum fleet production to count a sample (filters night/cloud)
-ALERT_PHONE      = "+14085551234"  # change to your phone number (E.164 format)
-ALERT_SMS_ENABLE = True   # set False to disable SMS
+# Alert settings read fresh from .solar_config on each collector start
+ALERT_CHECK_HOUR    = _get("ALERT_CHECK_HOUR",   6,      int)
+ALERT_THRESHOLD     = _get("ALERT_THRESHOLD",    0.80,   float)
+MIN_FLEET_KW        = 0.05
+MIN_FLEET_KW_SAMPLE = _get("MIN_FLEET_KW",      0.50,   float)
+ALERT_PHONE         = _get("ALERT_PHONE",        "")
+ALERT_SMS_ENABLE    = _get("ALERT_SMS_ENABLE",   "True") == "True"
 
 def send_sms(message):
     """Send an iMessage/SMS via macOS Messages app using AppleScript."""

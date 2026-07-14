@@ -432,85 +432,87 @@ def settings():
 
     if request.method == 'GET':
         try:
-            with open(collector_path) as f:
-                src = f.read()
-            import re
-            def rget(pattern, default=''):
-                m = re.search(pattern, src)
-                return m.group(1) if m else default
+            # Read all settings from .solar_config
+            cfg_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.solar_config')
+            if not os.path.exists(cfg_path):
+                cfg_path = os.path.join(os.path.dirname(__file__), '.solar_config')
+            cfg = {}
+            if os.path.exists(cfg_path):
+                for line in open(cfg_path):
+                    line = line.strip()
+                    if line and '=' in line and not line.startswith('#'):
+                        k, v = line.split('=', 1)
+                        cfg[k.strip()] = v.strip()
+            def cget(key, default):
+                return cfg.get(key, str(default))
             return jsonify({
                 'db_path':          get_db_path(),
-                'pvs_ip':           rget(r'PVS_IP\s*=\s*"([^"]*)"'),
-                'pvs_user':         rget(r'PVS_USER\s*=\s*"([^"]*)"'),
-                'pvs_pass':         rget(r'PVS_PASS\s*=\s*"([^"]*)"'),
-                'poll_interval':    int(rget(r'POLL_INTERVAL\s*=\s*(\d+)', '120')),
-                'prune_after_days': int(rget(r'PRUNE_AFTER_DAYS\s*=\s*(\d+)', '90')),
-                'phone':            rget(r'ALERT_PHONE\s*=\s*"([^"]*)"'),
-                'sms_enable':       'ALERT_SMS_ENABLE = True' in src,
-                'threshold':        float(rget(r'ALERT_THRESHOLD\s*=\s*([\d.]+)', '0.80')),
-                'min_fleet_kw':     float(rget(r'MIN_FLEET_KW_SAMPLE\s*=\s*([\d.]+)', '0.50')),
-                'alert_check_hour': int(rget(r'ALERT_CHECK_HOUR\s*=\s*(\d+)', '6')),
-                'weather_lat':      WEATHER_LAT,
-                'weather_lon':      WEATHER_LON,
+                'pvs_ip':           cget('PVS_IP',           '192.168.1.44'),
+                'pvs_user':         'ssm_owner',
+                'pvs_pass':         cget('PVS_PASS',          'C0708'),
+                'poll_interval':    int(cget('POLL_INTERVAL',     '120')),
+                'prune_after_days': int(cget('PRUNE_AFTER_DAYS',  '90')),
+                'phone':            cget('ALERT_PHONE',        ''),
+                'sms_enable':       cget('ALERT_SMS_ENABLE',   'True') == 'True',
+                'threshold':        float(cget('ALERT_THRESHOLD',  '0.80')),
+                'alert_check_hour': int(cget('ALERT_CHECK_HOUR',   '6')),
+                'min_fleet_kw':     float(cget('MIN_FLEET_KW',     '0.50')),
+                'weather_lat':      float(cget('WEATHER_LAT',      str(WEATHER_LAT))),
+                'weather_lon':      float(cget('WEATHER_LON',      str(WEATHER_LON))),
             })
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
+
     else:  # POST
         data = request.get_json()
         try:
-            with open(collector_path) as f:
-                src = f.read()
-            import re
+            # All settings now go to .solar_config
+            cfg_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.solar_config')
+            if not os.path.exists(os.path.dirname(cfg_path)):
+                cfg_path = os.path.join(os.path.dirname(__file__), '.solar_config')
 
-            def rsub(pattern, replacement, s):
-                return re.sub(pattern, replacement, s)
+            # Read existing config
+            existing = {}
+            if os.path.exists(cfg_path):
+                for line in open(cfg_path):
+                    line = line.strip()
+                    if line and '=' in line and not line.startswith('#'):
+                        k, v = line.split('=', 1)
+                        existing[k.strip()] = v.strip()
 
-            if 'db_path' in data:
-                # Write DB path to a config file next to proxy.py
-                cfg_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.solar_config')
-                if not os.path.isdir(os.path.dirname(cfg_path)):
-                    cfg_path = os.path.join(os.path.dirname(__file__), '.solar_config')
-                with open(cfg_path, 'w') as cf:
-                    cf.write(f"SOLAR_DB_PATH={data['db_path']}\n")
-            if 'pvs_ip' in data:
-                src = rsub(r'PVS_IP\s*=\s*"[^"]*"', f'PVS_IP       = "{data["pvs_ip"]}"', src)
-            if 'pvs_pass' in data:
-                src = rsub(r'PVS_PASS\s*=\s*"[^"]*"', f'PVS_PASS     = "{data["pvs_pass"]}"', src)
-            if 'poll_interval' in data:
-                src = rsub(r'POLL_INTERVAL\s*=\s*\d+', f'POLL_INTERVAL    = {int(data["poll_interval"])}', src)
-            if 'prune_after_days' in data:
-                src = rsub(r'PRUNE_AFTER_DAYS\s*=\s*\d+', f'PRUNE_AFTER_DAYS = {int(data["prune_after_days"])}', src)
-            if 'phone' in data:
-                src = rsub(r'ALERT_PHONE\s*=\s*"[^"]*"', f'ALERT_PHONE      = "{data["phone"]}"', src)
+            # Map fields to config keys
+            field_map = {
+                'db_path':          ('SOLAR_DB_PATH',    str),
+                'pvs_ip':           ('PVS_IP',           str),
+                'pvs_pass':         ('PVS_PASS',         str),
+                'poll_interval':    ('POLL_INTERVAL',    int),
+                'prune_after_days': ('PRUNE_AFTER_DAYS', int),
+                'phone':            ('ALERT_PHONE',      str),
+                'sms_enable':       ('ALERT_SMS_ENABLE', lambda x: 'True' if x else 'False'),
+                'alert_check_hour': ('ALERT_CHECK_HOUR', int),
+                'min_fleet_kw':     ('MIN_FLEET_KW',     float),
+                'weather_lat':      ('WEATHER_LAT',      float),
+                'weather_lon':      ('WEATHER_LON',      float),
+            }
+
+            for field, (cfg_key, cast) in field_map.items():
+                if field in data:
+                    existing[cfg_key] = str(cast(data[field]))
+
+            # Handle threshold separately (converts % to decimal)
             if 'threshold' in data:
-                src = rsub(r'ALERT_THRESHOLD\s*=\s*[\d.]+', f'ALERT_THRESHOLD  = {float(data["threshold"])/100:.2f}', src)
-            if 'sms_enable' in data:
-                val = 'True' if data['sms_enable'] else 'False'
-                src = rsub(r'ALERT_SMS_ENABLE\s*=\s*(True|False)', f'ALERT_SMS_ENABLE = {val}', src)
-            if 'alert_check_hour' in data:
-                src = rsub(r'ALERT_CHECK_HOUR\s*=\s*\d+', f'ALERT_CHECK_HOUR = {int(data["alert_check_hour"])}', src)
-            if 'min_fleet_kw' in data:
-                src = rsub(r'MIN_FLEET_KW_SAMPLE\s*=\s*[\d.]+', f'MIN_FLEET_KW_SAMPLE = {float(data["min_fleet_kw"]):.2f}', src)
+                existing['ALERT_THRESHOLD'] = f"{float(data['threshold'])/100:.2f}"
 
-            with open(collector_path, 'w') as f:
-                f.write(src)
-
-            # Also update proxy weather coords if provided
-            proxy_path = os.path.join(os.path.dirname(__file__), 'proxy.py')
-            if 'weather_lat' in data or 'weather_lon' in data:
-                with open(proxy_path) as f:
-                    psrc = f.read()
-                if 'weather_lat' in data:
-                    psrc = re.sub(r'WEATHER_LAT\s*=\s*[\d.-]+', f'WEATHER_LAT = {float(data["weather_lat"])}', psrc)
-                if 'weather_lon' in data:
-                    psrc = re.sub(r'WEATHER_LON\s*=\s*[\d.-]+', f'WEATHER_LON = {float(data["weather_lon"])}', psrc)
-                with open(proxy_path, 'w') as f:
-                    f.write(psrc)
+            # Write updated config
+            with open(cfg_path, 'w') as cf:
+                for k, v in existing.items():
+                    cf.write(f"{k}={v}\n")
 
             return jsonify({'ok': True})
         except Exception as e:
             return jsonify({'error': str(e)}), 500
+
 
 
 @app.route('/alerts')
