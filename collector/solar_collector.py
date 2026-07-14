@@ -259,7 +259,7 @@ ALERT_CHECK_HOUR = 6      # hour of day (0-23) to run daily alert check (default
 ALERT_THRESHOLD  = 0.80   # alert if panel produces < 80% of fleet average
 MIN_FLEET_KW     = 0.05   # only check when fleet is actually producing
 MIN_FLEET_KW_SAMPLE = 0.50  # minimum fleet production to count a sample (filters night/cloud)
-ALERT_PHONE      = "+14082214101"  # change to your phone number (E.164 format)
+ALERT_PHONE      = "+14085551234"  # change to your phone number (E.164 format)
 ALERT_SMS_ENABLE = True   # set False to disable SMS
 
 def send_sms(message):
@@ -395,7 +395,8 @@ def run():
 
     log.info(f"Collector starting — polling every {POLL_INTERVAL}s")
 
-    last_prune_day = None  # track which calendar day we last pruned
+    last_prune_day  = None  # track which calendar day we last pruned
+    last_alert_date = None  # track which date we last ran alert check
 
     while True:
         try:
@@ -429,15 +430,19 @@ def run():
             last_ts = now
             last_production_kw = production_kw
 
-            # Prune and check alerts once per day
+            # Prune once per day at midnight
             today = datetime.fromtimestamp(now).date()
             current_hour = datetime.fromtimestamp(now).hour
-            if last_prune_day != today and current_hour >= ALERT_CHECK_HOUR:
+            if last_prune_day != today:
                 last_prune_day = today
                 prune_old_data(conn)
-                # Check yesterday's panels for underperformance
-                from datetime import timedelta
-                yesterday = (today - timedelta(days=1)).strftime('%Y-%m-%d')
+
+            # Alert check fires at ALERT_CHECK_HOUR each day (checking yesterday)
+            from datetime import timedelta
+            yesterday = (today - timedelta(days=1)).strftime('%Y-%m-%d')
+            alert_due = current_hour >= ALERT_CHECK_HOUR
+            if alert_due and last_alert_date != today:
+                last_alert_date = today
                 check_panel_alerts(conn, yesterday)
 
             log.info(
