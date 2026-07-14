@@ -709,7 +709,27 @@ def icon_512():
 # Serve the dashboard HTML file from same directory
 @app.route('/solar_dashboard.html')
 def dashboard():
-    return send_from_directory('.', 'solar_dashboard.html')
+    from flask import redirect
+    ip   = request.args.get('ip')
+    user = request.args.get('user')
+    pwd  = request.args.get('pass')
+    if not ip or not user or not pwd:
+        cfg_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.solar_config')
+        if not os.path.exists(cfg_path):
+            cfg_path = os.path.join(os.path.dirname(__file__), '.solar_config')
+        cfg = {}
+        if os.path.exists(cfg_path):
+            for line in open(cfg_path):
+                line = line.strip()
+                if line and '=' in line and not line.startswith('#'):
+                    k, v = line.split('=', 1)
+                    cfg[k.strip()] = v.strip()
+        pvs_ip   = ip   or cfg.get('PVS_IP',   '192.168.1.44')
+        pvs_user = user or cfg.get('PVS_USER',  'ssm_owner')
+        pvs_pass = pwd  or cfg.get('PVS_PASS',  '')
+        if pvs_ip and pvs_user and pvs_pass:
+            return redirect(f'/solar_dashboard.html?ip={pvs_ip}&user={pvs_user}&pass={pvs_pass}')
+    return send_from_directory(os.path.dirname(__file__), 'solar_dashboard.html')
 
 # simple root help
 @app.route('/')
