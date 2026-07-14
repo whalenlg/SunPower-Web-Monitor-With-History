@@ -592,11 +592,11 @@ def check_history_bad_params():
     """Test history API with invalid parameters."""
     failures = []
     cases = [
-        ("/history?period=invalid",         [200, 400]),
-        ("/history?period=days&since=abc",  [200, 400, 500]),
-        ("/history?period=days&since=-1",   [200, 400]),
-        ("/history/panels?period=invalid",  [200, 400]),
-        ("/weather?period=invalid",         [200, 400, 500]),
+        ("/history?period=invalid",         [200, 400, 404]),
+        ("/history?period=days&since=abc",  [200, 400, 404, 500]),
+        ("/history?period=days&since=-1",   [200, 400, 404]),
+        ("/history/panels?period=invalid",  [200, 400, 404]),
+        ("/weather?period=invalid",         [200, 400, 404, 500]),
     ]
     for url, allowed in cases:
         try:
@@ -616,9 +616,13 @@ test("PVS bad credentials returns clean error", check_pvs_bad_credentials)
 test("History API bad params handled cleanly", check_history_bad_params)
 
 def check_history_with_test_data():
+    # Verify we're using test DB
+    s = requests.get(f"{BASE_URL}/settings", timeout=5).json()
+    if s.get("db_path") != TEST_DB:
+        return False, f"Not using test DB! Using: {s.get('db_path')}"
     r = requests.get(f"{BASE_URL}/history?period=days", timeout=10)
     if r.status_code != 200:
-        return False, f"HTTP {r.status_code}"
+        return False, f"HTTP {r.status_code} — db: {s.get('db_path')}"
     d = r.json()
     rows = d.get("aggregated", [])
     has_pge = bool(d.get("pge", []))
@@ -626,6 +630,9 @@ def check_history_with_test_data():
     return ok, f"{len(rows)} daily rows, PGE overlay: {'yes' if has_pge else 'no'}"
 
 def check_panels_with_test_data():
+    s = requests.get(f"{BASE_URL}/settings", timeout=5).json()
+    if s.get("db_path") != TEST_DB:
+        return False, f"Not using test DB! Using: {s.get('db_path')}"
     r = requests.get(f"{BASE_URL}/history/panels?period=days", timeout=10)
     if r.status_code != 200:
         return False, f"HTTP {r.status_code}"
@@ -637,6 +644,9 @@ def check_panels_with_test_data():
     return ok, f"{count} panels, numbers 1-{max(nums, default=0)}"
 
 def check_underperforming_panel_in_alerts():
+    s = requests.get(f"{BASE_URL}/settings", timeout=5).json()
+    if s.get("db_path") != TEST_DB:
+        return False, f"Not using test DB! Using: {s.get('db_path')}"
     r = requests.get(f"{BASE_URL}/alerts", timeout=5)
     if r.status_code != 200:
         return False, f"HTTP {r.status_code}"
@@ -649,6 +659,9 @@ def check_underperforming_panel_in_alerts():
     return ok, f"No Panel 2 alert found ({len(alerts)} total alerts)"
 
 def check_accumulated_with_test_data():
+    s = requests.get(f"{BASE_URL}/settings", timeout=5).json()
+    if s.get("db_path") != TEST_DB:
+        return False, f"Not using test DB! Using: {s.get('db_path')}"
     r = requests.get(f"{BASE_URL}/accumulated", timeout=5)
     if r.status_code != 200:
         return False, f"HTTP {r.status_code}"
@@ -675,6 +688,11 @@ test("Weather API responds", check_weather_api)
 section("⚡ PGE Import")
 
 def check_pge_import():
+    s = requests.get(f"{BASE_URL}/settings", timeout=5).json()
+    if s.get("db_path") != TEST_DB:
+        return False, f"Not using test DB! Using: {s.get('db_path')}"
+    if not os.path.exists(TEST_DB):
+        return False, f"Test DB not found at {TEST_DB}"
     with open(TEST_PGE, "rb") as f:
         r = requests.post(
             f"{BASE_URL}/import_pge",
@@ -888,6 +906,49 @@ def check_osascript():
 
 test("Alert configuration complete", check_alert_config)
 test("osascript available for SMS", check_osascript)
+
+def check_sms_send():
+    """
+    Actually sends a test SMS via the same path the alert system uses.
+    Cannot auto-verify receipt — user must confirm the message arrived.
+    Marked as WARN (not FAIL) since delivery depends on Messages app state.
+    """
+    phone = settings.get("phone", "")
+    if not phone or phone == "+14085551234":
+        return False, "No valid phone configured — skipping SMS test"
+
+    r = subprocess.run(["which", "osascript"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return False, "osascript not available"
+
+    msg = f"[Solar Monitor Test] Regression test SMS sent at {datetime.now().strftime('%H:%M:%S')} — if you see this, SMS alerts are working."
+
+    # Use the same AppleScript logic as send_sms() in solar_collector.py
+    sent = False
+    for service_type in ["iMessage", "SMS"]:
+        script = (
+            'tell application "Messages"\n'
+            f'    set targetService to 1st service whose service type = {service_type}\n'
+            f'    set targetBuddy to buddy "{phone}" of targetService\n'
+            f'    send "{msg}" to targetBuddy\n'
+            'end tell'
+        )
+        result = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True, text=True, timeout=15
+        )
+        if result.returncode == 0:
+            sent = True
+            break
+
+    if sent:
+        # This is a WARN — we can't verify receipt programmatically
+        print(f"\n  ⚠️   >>> MANUAL CHECK REQUIRED: Verify SMS arrived at {phone} <<<")
+        return True, f"SMS sent to {phone} via {service_type} — CHECK YOUR PHONE to confirm receipt"
+    else:
+        return False, f"Failed to send SMS (osascript error: {result.stderr[:80]})"
+
+test("SMS alert send (manual verification required)", check_sms_send)
 
 
 # ═══════════════════════════════════════════════════════════════

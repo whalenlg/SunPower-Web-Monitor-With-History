@@ -497,12 +497,18 @@ def settings():
             }
 
             for field, (cfg_key, cast) in field_map.items():
-                if field in data:
-                    existing[cfg_key] = str(cast(data[field]))
+                if field in data and data[field] is not None:
+                    try:
+                        existing[cfg_key] = str(cast(data[field]))
+                    except (ValueError, TypeError):
+                        pass  # skip invalid values silently
 
             # Handle threshold separately (converts % to decimal)
-            if 'threshold' in data:
-                existing['ALERT_THRESHOLD'] = f"{float(data['threshold'])/100:.2f}"
+            if 'threshold' in data and data['threshold'] is not None:
+                try:
+                    existing['ALERT_THRESHOLD'] = f"{float(data['threshold'])/100:.2f}"
+                except (ValueError, TypeError):
+                    pass
 
             # Write updated config
             with open(cfg_path, 'w') as cf:
