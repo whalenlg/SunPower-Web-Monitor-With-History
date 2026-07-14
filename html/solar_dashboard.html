@@ -603,22 +603,15 @@
           <label class="settings-label">Min Fleet Output</label>
           <div class="settings-input-row">
             <select class="settings-input" id="setting-min-fleet" style="max-width:200px">
-              <option value="0">0 kW (no filter)</option>
-              <option value="20" selected>20 kW</option>
-              <option value="40">40 kW</option>
-              <option value="60">60 kW</option>
-              <option value="80">80 kW</option>
-              <option value="100">100 kW</option>
-              <option value="120">120 kW</option>
-              <option value="140">140 kW</option>
-              <option value="160">160 kW</option>
-              <option value="180">180 kW</option>
-              <option value="200">200 kW</option>
-              <option value="220">220 kW</option>
-              <option value="240">240 kW</option>
-              <option value="260">260 kW</option>
-              <option value="280">280 kW</option>
-              <option value="300">300 kW</option>
+              <option value="0.00">0 kW (no filter)</option>
+              <option value="0.25">0.25 kW</option>
+              <option value="0.50" selected>0.50 kW</option>
+              <option value="0.75">0.75 kW</option>
+              <option value="1.00">1.00 kW</option>
+              <option value="1.50">1.50 kW</option>
+              <option value="2.00">2.00 kW</option>
+              <option value="2.50">2.50 kW</option>
+              <option value="3.00">3.00 kW</option>
             </select>
             <span class="settings-hint">Minimum fleet output to include a sample in alert calculations (filters night/clouds)</span>
           </div>
@@ -1100,7 +1093,7 @@ async function initSettings() {
       if (cs.prune_after_days) document.getElementById('setting-prune').value = cs.prune_after_days;
       if (cs.threshold !== undefined) document.getElementById('setting-threshold').value = Math.round(cs.threshold * 100);
       if (cs.alert_check_hour !== undefined) document.getElementById('setting-alert-hour').value = cs.alert_check_hour;
-      if (cs.min_fleet_kw !== undefined) document.getElementById('setting-min-fleet').value = cs.min_fleet_kw.toFixed(2);
+      if (cs.min_fleet_kw !== undefined) document.getElementById('setting-min-fleet').value = parseFloat(cs.min_fleet_kw).toFixed(2);
       if (cs.sms_enable !== undefined) document.getElementById('setting-sms-enable').checked = cs.sms_enable;
       if (cs.weather_lat) document.getElementById('setting-lat').value = cs.weather_lat;
       if (cs.weather_lon) document.getElementById('setting-lon').value = cs.weather_lon;
