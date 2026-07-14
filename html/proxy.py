@@ -363,7 +363,7 @@ def weather():
     if since_ts:
         start_dt = datetime.fromtimestamp(since_ts)
     else:
-        start_dt = end_dt - timedelta(days=365)
+        start_dt = end_dt - timedelta(days=90)  # default 90 days
     if end_ts:
         end_dt = datetime.fromtimestamp(end_ts)
 
@@ -379,7 +379,7 @@ def weather():
             f"&hourly=temperature_2m&temperature_unit=fahrenheit"
             f"&timezone=America%2FLos_Angeles"
         )
-        r = requests.get(archive_url, timeout=20)
+        r = requests.get(archive_url, timeout=10)
         r.raise_for_status()
         data = r.json()
 

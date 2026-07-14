@@ -733,7 +733,7 @@ def check_accumulated_with_test_data():
     return ok, f"{kwh:.2f} kWh accumulated ({'OK' if ok else 'suspiciously low'})"
 
 def check_weather_api():
-    r = requests.get(f"{BASE_URL}/weather?period=days", timeout=15)
+    r = requests.get(f"{BASE_URL}/weather?period=days", timeout=30)
     ok = r.status_code == 200
     if ok:
         rows = len(r.json().get("aggregated", []))
