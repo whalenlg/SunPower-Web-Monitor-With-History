@@ -435,8 +435,7 @@ def switch_to_test_db():
     cfg['SOLAR_DB_PATH'] = TEST_DB
     with open(SOLAR_CONFIG_PATH, 'w') as f:
         for k, v in cfg.items():
-            f.write(f"{k}={v}
-")
+            f.write(f"{k}={v}\n")
 
     # Verify proxy picked it up (proxy reads dynamically)
     time.sleep(0.5)
@@ -559,8 +558,7 @@ def restore_prod_db():
         cfg['SOLAR_DB_PATH'] = original_db
         with open(SOLAR_CONFIG_PATH, 'w') as f:
             for k, v in cfg.items():
-                f.write(f"{k}={v}
-")
+                f.write(f"{k}={v}\n")
         return True, f"Restored to {original_db} (no backup found)"
     return False, "Cannot restore — no backup and no original path"
 
