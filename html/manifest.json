@@ -22,5 +22,9 @@
     }
   ],
   "screenshots": [],
-  "categories": ["utilities", "energy"]
+  "categories": [
+    "utilities",
+    "energy"
+  ],
+  "scope": "/"
 }

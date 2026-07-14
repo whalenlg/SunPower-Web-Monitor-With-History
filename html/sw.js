@@ -32,31 +32,46 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Fetch — network first for API calls, cache first for shell
+// Fetch — only handle requests to our own origin
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // Always go network-first for API endpoints (live data)
-  const isApi = ['/devices', '/history', '/weather', '/accumulated',
-                 '/alerts', '/settings', '/import_pge'].some(p => url.pathname.startsWith(p));
+  // Only handle http/https requests to our own proxy origin
+  // Pass through everything else (chrome-extension, PVS direct, etc.)
+  if (!event.request.url.startsWith(self.location.origin)) {
+    return;  // let browser handle it natively
+  }
 
+  // Never cache API endpoints — always network
+  const isApi = ['/devices', '/history', '/weather', '/accumulated',
+                 '/alerts', '/settings', '/import_pge', '/accumulated'].some(
+                   p => url.pathname.startsWith(p));
   if (isApi) {
-    // Network only for live data — don't cache
     event.respondWith(fetch(event.request));
     return;
   }
 
-  // Cache-first for dashboard shell
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (response && response.status === 200) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      });
-    })
-  );
+  // Cache-first for dashboard shell files only
+  if (url.pathname === '/solar_dashboard.html' ||
+      url.pathname === '/manifest.json' ||
+      url.pathname.endsWith('.png')) {
+    event.respondWith(
+      caches.match(event.request).then(cached => {
+        // Always fetch fresh, update cache in background
+        const fetchPromise = fetch(event.request).then(response => {
+          if (response && response.status === 200 &&
+              event.request.url.startsWith('http')) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          }
+          return response;
+        }).catch(() => cached);  // fall back to cache if offline
+        return fetchPromise;
+      })
+    );
+    return;
+  }
+
+  // All other requests — network only
+  event.respondWith(fetch(event.request));
 });

@@ -709,7 +709,20 @@
 const REFRESH_INTERVAL = 2 * 60 * 1000; // 2 minutes
 const params = new URLSearchParams(window.location.search);
 let stopFetch = false;
-let refreshTmrID = null;  // holds the interval ID
+let refreshTmrID = null;
+
+// If ip/user/pass missing from URL, fetch from settings API and reload
+if (!params.get('ip') || !params.get('user') || !params.get('pass')) {
+  fetch('/settings').then(r => r.json()).then(s => {
+    const ip   = params.get('ip')   || s.pvs_ip   || '';
+    const user = params.get('user') || s.pvs_user || 'ssm_owner';
+    const pass = params.get('pass') || s.pvs_pass || '';
+    if (ip && user && pass) {
+      const newUrl = window.location.pathname + `?ip=${ip}&user=${user}&pass=${pass}`;
+      window.location.replace(newUrl);
+    }
+  }).catch(() => {});
+}
 
 // If credentials provided but no IP -> show persistent warning and stop auto fetch
 if ((params.get('user') || params.get('pass')) && !params.get('ip')) {
