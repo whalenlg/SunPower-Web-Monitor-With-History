@@ -502,8 +502,15 @@ def check_settings_invalid_values():
     Test that illegal/edge-case values are handled gracefully.
     The API should either reject them or sanitize them — not crash
     or write corrupt data to .solar_config.
+    Saves and restores .solar_config directly to prevent corruption.
     """
     failures = []
+
+    # Backup .solar_config before any invalid writes
+    config_backup = None
+    if os.path.exists(SOLAR_CONFIG_PATH):
+        with open(SOLAR_CONFIG_PATH) as f:
+            config_backup = f.read()
 
     # Read original settings to restore after
     r0 = requests.get(f"{BASE_URL}/settings", timeout=5)
@@ -562,13 +569,18 @@ def check_settings_invalid_values():
         except Exception as e:
             failures.append(f"{desc}: exception {e}")
 
-    # Restore original settings
-    requests.post(f"{BASE_URL}/settings",
-                  json={k: original.get(k) for k in
-                        ["phone","poll_interval","threshold","alert_check_hour","pvs_ip","pvs_pass"]
-                        if original.get(k) is not None},
-                  headers={"Content-Type": "application/json"},
-                  timeout=5)
+    # Restore .solar_config directly from backup (most reliable)
+    if config_backup is not None:
+        with open(SOLAR_CONFIG_PATH, 'w') as f:
+            f.write(config_backup)
+    else:
+        # Fallback: restore via API
+        requests.post(f"{BASE_URL}/settings",
+                      json={k: original.get(k) for k in
+                            ["phone","poll_interval","threshold","alert_check_hour","pvs_ip","pvs_pass","db_path"]
+                            if original.get(k) is not None},
+                      headers={"Content-Type": "application/json"},
+                      timeout=5)
 
     if failures:
         return False, f"{len(failures)} failures: " + "; ".join(failures[:3])
@@ -611,9 +623,6 @@ def check_history_bad_params():
     ok = len(failures) == 0
     return ok, f"All {len(cases)} bad params handled cleanly" if ok else f"Issues: {'; '.join(failures)}"
 
-test("Invalid settings values handled gracefully", check_settings_invalid_values)
-test("PVS bad credentials returns clean error", check_pvs_bad_credentials)
-test("History API bad params handled cleanly", check_history_bad_params)
 
 def check_history_with_test_data():
     # Verify we're using test DB
@@ -750,6 +759,14 @@ def restore_prod_db():
     return False, "Cannot restore — no backup and no original path"
 
 test("Restore production database (.solar_config)", restore_prod_db)
+
+
+# -- 7. Invalid input / boundary tests
+section("🚫 Invalid & Boundary Inputs")
+
+test("Invalid settings values handled gracefully", check_settings_invalid_values)
+test("PVS bad credentials returns clean error", check_pvs_bad_credentials)
+test("History API bad params handled cleanly", check_history_bad_params)
 
 
 # ── 6. Production DB checks ───────────────────────────────────
