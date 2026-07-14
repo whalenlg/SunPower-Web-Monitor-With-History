@@ -770,16 +770,21 @@ async function fetchData() {
   let res = null;
   let urlStr = "";
 
+  // 15 second timeout for mobile Safari which hangs on slow/dropped connections
+  const makeSignal = (ms) => {
+    const ctrl = new AbortController();
+    setTimeout(() => ctrl.abort(), ms);
+    return ctrl.signal;
+  };
+
   try {
     if (!params.get('user') && !params.get('pass')) {
-      //console.log("Old Firmware, Credentials not used.");
       urlStr = URL_NO_AUTH;
-      res = await fetch(URL_NO_AUTH);
+      res = await fetch(URL_NO_AUTH, { signal: makeSignal(15000) });
     }
     else {
-      //console.log("New Firmware, Credentials used.");
       urlStr = URL_AUTH;
-      res = await fetch(URL_AUTH, { method: 'GET' });
+      res = await fetch(URL_AUTH, { method: 'GET', signal: makeSignal(15000) });
     }
 
     if (!res.ok) {
@@ -988,7 +993,7 @@ async function fetchData() {
 
     // Fetch accumulated total from database
     try {
-      const accRes = await fetch('/accumulated');
+      const accRes = await fetch('/accumulated', { signal: makeSignal(10000) });
       if (accRes.ok) {
         const accData = await accRes.json();
         const el = document.getElementById('accumulatedValue');
@@ -999,12 +1004,15 @@ async function fetchData() {
     } catch(e) {}
 
   } catch (err) {
-    document.getElementById("warning").textContent = "⚠ Fetch failed: " + err.message;
+    const isTimeout = err.name === 'AbortError';
+    const msg = isTimeout ? '⚠ Request timed out — check WiFi connection' : '⚠ Fetch failed: ' + err.message;
+    document.getElementById("warning").textContent = msg;
     document.getElementById("updated").innerHTML = `
-     <div>Error loading data</div>
+     <div>${isTimeout ? 'Connection timed out' : 'Error loading data'}</div>
      <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #b00;">Failed URL: ${urlStr}</div>
      `;
-    stopFetch = true;
+    // On timeout don't stop — retry on next interval
+    if (!isTimeout) stopFetch = true;
   }
 }
 </script>
