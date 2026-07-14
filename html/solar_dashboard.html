@@ -95,21 +95,28 @@
     .tab-nav {
       display: flex;
       gap: 0;
-      padding: 0 2rem;
+      padding: 0 0.5rem;
       border-bottom: 2px solid #0288d1;
       margin-top: 0.5rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      flex-wrap: nowrap;
     }
+    .tab-nav::-webkit-scrollbar { display: none; }
     .tab-btn {
-      padding: 0.6rem 1.4rem;
+      padding: 0.6rem 0.9rem;
       border: none;
       background: #e3f2fd;
       color: #01579b;
-      font-size: 1rem;
+      font-size: 0.9rem;
       font-weight: bold;
       cursor: pointer;
       border-radius: 8px 8px 0 0;
       margin-right: 4px;
       transition: background 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .tab-btn.active {
       background: #0288d1;
@@ -270,34 +277,42 @@
     .settings-saved-msg { color: #43a047; font-weight: bold; font-size: 0.9rem; }
 
     /* Roof Map */
-    .roofmap-wrap { padding: 1.5rem 2rem 2rem; }
-    .roofmap-section-label { font-weight: bold; color: #0288d1; margin: 1rem 0 0.5rem; font-size: 0.9rem; }
-    .roofmap-row { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; align-items: flex-end; }
-    .roofmap-row.indent1 { padding-left: 3.5rem; }
-    .roofmap-row.indent2 { padding-left: 0; }
+    .roofmap-wrap { padding: 1rem 1rem 2rem; overflow-x: auto; }
+    .roofmap-section-label { font-weight: bold; color: #0288d1; margin: 1rem 0 0.5rem; font-size: 0.85rem; }
+    .roofmap-row { display: flex; gap: 0.4rem; margin-bottom: 0.4rem; align-items: flex-end; flex-wrap: nowrap; }
+    .roofmap-row.indent1 { padding-left: 2rem; }
     .panel-tile {
       background: white;
-      border-radius: 8px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.10);
-      padding: 0.6rem 0.75rem;
-      min-width: 90px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.10);
+      padding: 0.35rem 0.4rem;
+      min-width: 60px;
+      max-width: 80px;
+      flex: 1;
       text-align: center;
-      border-top: 4px solid #ccc;
+      border-top: 3px solid #ccc;
       transition: border-color 0.3s;
     }
     .panel-tile.status-online  { border-top-color: #43a047; }
     .panel-tile.status-dark    { border-top-color: #90a4ae; }
     .panel-tile.status-error   { border-top-color: #e53935; }
     .panel-tile.status-low     { border-top-color: #ffa000; }
-    .panel-tile .pt-num   { font-size: 0.7rem; color: #888; }
-    .panel-tile .pt-watts { font-size: 1.3rem; font-weight: bold; color: #01579b; }
-    .panel-tile .pt-temp  { font-size: 0.75rem; color: #666; }
-    .panel-tile .pt-status { font-size: 0.7rem; margin-top: 2px; }
+    .panel-tile .pt-num   { font-size: 0.6rem; color: #888; }
+    .panel-tile .pt-watts { font-size: 0.95rem; font-weight: bold; color: #01579b; }
+    .panel-tile .pt-temp  { font-size: 0.6rem; color: #666; }
+    .panel-tile .pt-status { font-size: 0.6rem; margin-top: 1px; }
     .panel-tile.status-online .pt-status  { color: #43a047; }
     .panel-tile.status-dark .pt-status    { color: #90a4ae; }
     .panel-tile.status-error .pt-status   { color: #e53935; }
     .panel-tile.status-low .pt-status     { color: #ffa000; }
-    .roofmap-spacer { min-width: 90px; }
+    .roofmap-spacer { min-width: 60px; max-width: 80px; flex: 1; }
+
+    @media (max-width: 480px) {
+      .panel-tile { min-width: 42px; max-width: 58px; padding: 0.25rem 0.2rem; }
+      .panel-tile .pt-watts { font-size: 0.8rem; }
+      .roofmap-spacer { min-width: 42px; max-width: 58px; }
+      .roofmap-row.indent1 { padding-left: 1rem; }
+    }
 
     /* History legend toggle buttons */
     .history-legend {
