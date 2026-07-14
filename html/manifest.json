@@ -1,0 +1,26 @@
+{
+  "name": "PVS Solar Dashboard",
+  "short_name": "Solar",
+  "description": "SunPower PVS5 solar energy monitor",
+  "start_url": "/solar_dashboard.html",
+  "display": "standalone",
+  "background_color": "#0288d1",
+  "theme_color": "#0288d1",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/solar-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/solar-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["utilities", "energy"]
+}

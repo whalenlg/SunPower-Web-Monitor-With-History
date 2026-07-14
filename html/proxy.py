@@ -683,6 +683,29 @@ def accumulated():
     return jsonify({"accumulated_kwh": row["accumulated_kwh"], "ts": row["ts"]})
 
 
+# ── PWA static files ─────────────────────────────────────────────────────────
+
+@app.route('/manifest.json')
+def manifest():
+    return send_from_directory(os.path.dirname(__file__), 'manifest.json',
+                               mimetype='application/manifest+json')
+
+@app.route('/sw.js')
+def service_worker():
+    return send_from_directory(os.path.dirname(__file__), 'sw.js',
+                               mimetype='application/javascript')
+
+@app.route('/solar-icon-192.png')
+def icon_192():
+    return send_from_directory(os.path.dirname(__file__), 'solar-icon-192.png',
+                               mimetype='image/png')
+
+@app.route('/solar-icon-512.png')
+def icon_512():
+    return send_from_directory(os.path.dirname(__file__), 'solar-icon-512.png',
+                               mimetype='image/png')
+
+
 # Serve the dashboard HTML file from same directory
 @app.route('/solar_dashboard.html')
 def dashboard():
