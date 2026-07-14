@@ -12,3 +12,5 @@ venv
 .solar_config
 logs/*.log
 logs/*.err
+test/*.db
+test/*.csv
