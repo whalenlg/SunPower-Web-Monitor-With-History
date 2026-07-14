@@ -497,6 +497,60 @@ def check_settings_round_trip():
 
 test("Settings POST→file→GET round-trip", check_settings_round_trip)
 
+def check_dashboard_auto_redirect():
+    """
+    Test that /solar_dashboard.html without params redirects to the URL
+    with ip/user/pass filled in from .solar_config.
+    """
+    # Request without following redirects
+    r = requests.get(f"{BASE_URL}/solar_dashboard.html", allow_redirects=False, timeout=5)
+    if r.status_code in (301, 302, 303, 307, 308):
+        location = r.headers.get('Location', '')
+        has_ip   = 'ip=' in location
+        has_user = 'user=' in location
+        has_pass = 'pass=' in location
+        ok = has_ip and has_user and has_pass
+        return ok, f"Redirects to: {location[:80]} {'✓' if ok else '✗ missing params'}"
+    elif r.status_code == 200:
+        # If no redirect, check that dashboard JS fetches params from /settings
+        ok = "fetch('/settings')" in r.text or 'fetch("/settings")' in r.text
+        return ok, "No redirect but JS fetches params from /settings ✓" if ok else "No redirect and no param fetch in JS ✗"
+    return False, f"Unexpected HTTP {r.status_code}"
+
+def check_dashboard_with_params_no_redirect():
+    """
+    Test that /solar_dashboard.html WITH params does NOT redirect
+    (avoids redirect loop).
+    """
+    r = requests.get(
+        f"{BASE_URL}/solar_dashboard.html",
+        params={"ip": "192.168.1.44", "user": "ssm_owner", "pass": "C0708"},
+        allow_redirects=False,
+        timeout=5
+    )
+    ok = r.status_code == 200
+    return ok, f"HTTP {r.status_code} — {'serves HTML directly ✓' if ok else 'unexpected redirect ✗'}"
+
+def check_settings_has_pvs_params():
+    """
+    Test that GET /settings returns pvs_ip, pvs_user, pvs_pass
+    so the dashboard JS can populate the URL.
+    """
+    r = requests.get(f"{BASE_URL}/settings", timeout=5)
+    if r.status_code != 200:
+        return False, f"HTTP {r.status_code}"
+    d = r.json()
+    has_ip   = bool(d.get('pvs_ip'))
+    has_user = bool(d.get('pvs_user'))
+    has_pass = bool(d.get('pvs_pass'))
+    ok = has_ip and has_user and has_pass
+    return ok, (f"pvs_ip={d.get('pvs_ip')}, pvs_user={d.get('pvs_user')}, "
+                f"pvs_pass={'set' if has_pass else 'MISSING'} {'✓' if ok else '✗'}")
+
+test("Dashboard auto-redirect injects ip/user/pass", check_dashboard_auto_redirect)
+test("Dashboard with params skips redirect (no loop)", check_dashboard_with_params_no_redirect)
+test("Settings API exposes pvs_ip/user/pass for JS", check_settings_has_pvs_params)
+
 def check_settings_invalid_values():
     """
     Test that illegal/edge-case values are handled gracefully.
