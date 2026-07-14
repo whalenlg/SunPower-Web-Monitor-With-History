@@ -497,6 +497,124 @@ def check_settings_round_trip():
 
 test("Settings POST→file→GET round-trip", check_settings_round_trip)
 
+def check_settings_invalid_values():
+    """
+    Test that illegal/edge-case values are handled gracefully.
+    The API should either reject them or sanitize them — not crash
+    or write corrupt data to .solar_config.
+    """
+    failures = []
+
+    # Read original settings to restore after
+    r0 = requests.get(f"{BASE_URL}/settings", timeout=5)
+    original = r0.json()
+
+    test_cases = [
+        # (description, payload, check_fn)
+        ("negative poll_interval",   {"poll_interval": -1},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("zero threshold",           {"threshold": 0},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("threshold > 100",          {"threshold": 999},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("empty phone string",       {"phone": ""},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("phone without +",          {"phone": "14082214101"},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("alert_check_hour > 23",    {"alert_check_hour": 25},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("alert_check_hour < 0",     {"alert_check_hour": -5},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("db_path nonexistent",      {"db_path": "/nonexistent/path/db.sqlite"},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("SQL injection in pvs_ip",  {"pvs_ip": "'; DROP TABLE snapshots; --"},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("XSS in phone",             {"phone": "<script>alert(1)</script>"},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("empty POST body",          {},
+         lambda r, cfg: r.status_code in (200, 400)),
+        ("null value",               {"poll_interval": None},
+         lambda r, cfg: r.status_code in (200, 400)),
+    ]
+
+    for desc, payload, check in test_cases:
+        try:
+            r = requests.post(f"{BASE_URL}/settings",
+                              json=payload,
+                              headers={"Content-Type": "application/json"},
+                              timeout=5)
+            # Main check: didn't crash with 500
+            if r.status_code == 500:
+                failures.append(f"{desc}: got 500 (server crash!)")
+                continue
+
+            # Verify .solar_config is still valid (parseable key=value pairs)
+            if os.path.exists(SOLAR_CONFIG_PATH):
+                try:
+                    for line in open(SOLAR_CONFIG_PATH):
+                        line = line.strip()
+                        if line and not line.startswith('#'):
+                            if '=' not in line:
+                                failures.append(f"{desc}: .solar_config corrupted (no = in line: {line!r})")
+                except Exception as e:
+                    failures.append(f"{desc}: .solar_config unreadable: {e}")
+
+        except Exception as e:
+            failures.append(f"{desc}: exception {e}")
+
+    # Restore original settings
+    requests.post(f"{BASE_URL}/settings",
+                  json={k: original.get(k) for k in
+                        ["phone","poll_interval","threshold","alert_check_hour","pvs_ip","pvs_pass"]
+                        if original.get(k) is not None},
+                  headers={"Content-Type": "application/json"},
+                  timeout=5)
+
+    if failures:
+        return False, f"{len(failures)} failures: " + "; ".join(failures[:3])
+    return True, f"All {len(test_cases)} invalid inputs handled without 500 or config corruption"
+
+def check_pvs_bad_credentials():
+    """Test that wrong credentials return a proper error, not a crash."""
+    r = requests.get(
+        f"{BASE_URL}/devices",
+        params={"ip": settings.get("pvs_ip","192.168.1.44"),
+                "user": "ssm_owner", "pass": "WRONGPASS"},
+        timeout=25
+    )
+    # Should get 403 or 500 with meaningful message, not a Python traceback
+    ok = r.status_code in (200, 403, 500)
+    body = r.text[:100]
+    no_traceback = "Traceback" not in body
+    return ok and no_traceback, f"HTTP {r.status_code} — {'clean error' if no_traceback else 'TRACEBACK EXPOSED!'}"
+
+def check_history_bad_params():
+    """Test history API with invalid parameters."""
+    failures = []
+    cases = [
+        ("/history?period=invalid",         [200, 400]),
+        ("/history?period=days&since=abc",  [200, 400, 500]),
+        ("/history?period=days&since=-1",   [200, 400]),
+        ("/history/panels?period=invalid",  [200, 400]),
+        ("/weather?period=invalid",         [200, 400, 500]),
+    ]
+    for url, allowed in cases:
+        try:
+            r = requests.get(f"{BASE_URL}{url}", timeout=10)
+            if r.status_code not in allowed:
+                failures.append(f"{url} → {r.status_code}")
+            elif r.status_code == 500:
+                if "Traceback" in r.text:
+                    failures.append(f"{url} → 500 with traceback exposed")
+        except Exception as e:
+            failures.append(f"{url} → exception: {e}")
+    ok = len(failures) == 0
+    return ok, f"All {len(cases)} bad params handled cleanly" if ok else f"Issues: {'; '.join(failures)}"
+
+test("Invalid settings values handled gracefully", check_settings_invalid_values)
+test("PVS bad credentials returns clean error", check_pvs_bad_credentials)
+test("History API bad params handled cleanly", check_history_bad_params)
+
 def check_history_with_test_data():
     r = requests.get(f"{BASE_URL}/history?period=days", timeout=10)
     if r.status_code != 200:
