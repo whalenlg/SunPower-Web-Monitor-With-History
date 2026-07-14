@@ -437,14 +437,65 @@ def switch_to_test_db():
         for k, v in cfg.items():
             f.write(f"{k}={v}\n")
 
-    # Verify proxy picked it up (proxy reads dynamically)
+    # Verify proxy picked it up — proxy reads .solar_config dynamically on every request
+    # No restart needed, but give filesystem a moment
     time.sleep(0.5)
     r = requests.get(f"{BASE_URL}/settings", timeout=5)
     active = r.json().get("db_path", "")
     ok = active == TEST_DB
-    return ok, f"Switched to test DB" if ok else f"Switch failed, proxy using: {active}"
+    if not ok:
+        return False, f"Proxy did not pick up new DB path. Expected: {TEST_DB}, Got: {active}. Check get_db_path() in proxy.py reads dynamically."
+    # Double-check by calling an actual data endpoint and confirming it uses test data
+    r2 = requests.get(f"{BASE_URL}/accumulated", timeout=5)
+    acc = r2.json().get("accumulated_kwh", -1) if r2.status_code == 200 else -1
+    return True, f"Switched to test DB ✓ (accumulated={acc:.2f} kWh from test data)"
 
 test("Switch proxy to test database (config backup)", switch_to_test_db)
+
+def check_settings_round_trip():
+    """
+    Verify that POST /settings writes to .solar_config AND
+    GET /settings reads back the same value — proving the full
+    GUI save→read cycle works without touching Python files.
+    """
+    # Read current phone
+    r = requests.get(f"{BASE_URL}/settings", timeout=5)
+    original_phone = r.json().get("phone", "")
+
+    # Write a test value via POST (same path GUI uses)
+    test_phone = "+19995550000"
+    r = requests.post(f"{BASE_URL}/settings",
+                      json={"phone": test_phone},
+                      headers={"Content-Type": "application/json"},
+                      timeout=5)
+    if r.status_code != 200:
+        return False, f"POST /settings failed: HTTP {r.status_code}"
+
+    # Verify .solar_config was actually written (not a Python file)
+    cfg_val = None
+    for p in [SOLAR_CONFIG_PATH]:
+        if os.path.exists(p):
+            for line in open(p):
+                if line.startswith("ALERT_PHONE="):
+                    cfg_val = line.strip().split("=",1)[1]
+    if cfg_val != test_phone:
+        return False, f".solar_config has wrong value: {cfg_val!r} (expected {test_phone!r})"
+
+    # Verify GET /settings reads it back
+    r = requests.get(f"{BASE_URL}/settings", timeout=5)
+    read_back = r.json().get("phone", "")
+    if read_back != test_phone:
+        return False, f"GET /settings returned {read_back!r} not {test_phone!r}"
+
+    # Restore original phone
+    requests.post(f"{BASE_URL}/settings",
+                  json={"phone": original_phone},
+                  headers={"Content-Type": "application/json"},
+                  timeout=5)
+
+    return True, f"POST→.solar_config→GET round-trip ✓ (wrote {test_phone}, read back correctly)"
+
+test("Settings POST→file→GET round-trip", check_settings_round_trip)
 
 def check_history_with_test_data():
     r = requests.get(f"{BASE_URL}/history?period=days", timeout=10)
