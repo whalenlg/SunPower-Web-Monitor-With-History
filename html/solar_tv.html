@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar TV Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0f1a;
+      color: #fff;
+      font-family: -apple-system, 'SF Pro Display', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; height: 100vh; padding: 60px; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    /* ── Header ── */
+    .tv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 50px;
+    }
+    .tv-title { font-size: 36px; font-weight: 300; color: #aaa; letter-spacing: 2px; text-transform: uppercase; }
+    .tv-clock { font-size: 36px; font-weight: 300; color: #aaa; }
+    .tv-updated { font-size: 22px; color: #555; margin-top: 4px; text-align: right; }
+
+    /* ── Screen 1: Main Stats ── */
+    .big-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+    .big-label { font-size: 28px; color: #888; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 16px; }
+    .big-value { font-size: 160px; font-weight: 200; line-height: 1; letter-spacing: -4px; }
+    .big-unit  { font-size: 48px; color: #888; margin-top: 8px; }
+    .big-value.solar  { color: #FFD60A; }
+    .big-value.energy { color: #30D158; }
+    .big-value.dark   { color: #636366; }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      margin-top: 30px;
+    }
+    .stat-card {
+      background: #1c1c1e;
+      border-radius: 20px;
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .stat-card .label { font-size: 20px; color: #888; text-transform: uppercase; letter-spacing: 2px; }
+    .stat-card .value { font-size: 56px; font-weight: 200; }
+    .stat-card .value.yellow { color: #FFD60A; }
+    .stat-card .value.green  { color: #30D158; }
+    .stat-card .value.blue   { color: #0A84FF; }
+    .stat-card .value.orange { color: #FF9F0A; }
+    .stat-card .value.gray   { color: #636366; }
+
+    /* ── Screen 2: Panel Grid ── */
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 16px;
+      flex: 1;
+      align-content: center;
+    }
+    .panel-cell {
+      background: #1c1c1e;
+      border-radius: 14px;
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border-top: 4px solid #3a3a3c;
+    }
+    .panel-cell.online  { border-top-color: #30D158; }
+    .panel-cell.low     { border-top-color: #FF9F0A; }
+    .panel-cell.dark    { border-top-color: #3a3a3c; }
+    .panel-cell.error   { border-top-color: #FF3B30; }
+    .panel-num  { font-size: 16px; color: #888; }
+    .panel-w    { font-size: 28px; font-weight: 300; }
+    .panel-temp { font-size: 14px; color: #555; }
+    .panel-cell.online .panel-w  { color: #FFD60A; }
+    .panel-cell.low    .panel-w  { color: #FF9F0A; }
+    .panel-cell.dark   .panel-w  { color: #3a3a3c; }
+    .panel-cell.error  .panel-w  { color: #FF3B30; }
+
+    .panel-grid-total {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 32px;
+      color: #888;
+    }
+    .panel-grid-total span { color: #FFD60A; font-size: 48px; font-weight: 200; }
+
+    /* ── Screen 3: History Chart ── */
+    .chart-area { flex: 1; position: relative; }
+    canvas { width: 100% !important; height: 100% !important; }
+
+    /* ── Progress dots ── */
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 30px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #3a3a3c;
+      transition: background 0.3s;
+    }
+    .dot.active { background: #FFD60A; }
+
+    /* ── Alert banner ── */
+    .alert-banner {
+      position: fixed;
+      bottom: 40px;
+      left: 60px;
+      right: 60px;
+      background: #3a0a0a;
+      border: 1px solid #FF3B30;
+      border-radius: 16px;
+      padding: 20px 30px;
+      display: none;
+      align-items: center;
+      gap: 16px;
+      font-size: 24px;
+      color: #FF3B30;
+    }
+    .alert-banner.visible { display: flex; }
+  </style>
+</head>
+<body>
+
+<!-- Screen 1: Main production stats -->
+<div class="screen active" id="screen-0">
+  <div class="tv-header">
+    <div class="tv-title">Solar Monitor</div>
+    <div>
+      <div class="tv-clock" id="clock">--:--</div>
+      <div class="tv-updated" id="updated">updating...</div>
+    </div>
+  </div>
+
+  <div class="big-stat">
+    <div class="big-label">Current Output</div>
+    <div class="big-value solar" id="big-watts">--</div>
+    <div class="big-unit">watts</div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="label">Accumulated</div>
+      <div class="value green" id="stat-kwh">--</div>
+      <div class="label">kWh</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Voltage</div>
+      <div class="value blue" id="stat-volts">--</div>
+      <div class="label">Vac</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Panels Online</div>
+      <div class="value orange" id="stat-panels">--</div>
+      <div class="label">of 15</div>
+    </div>
+  </div>
+  <div class="progress-dots" id="dots-0"></div>
+</div>
+
+<!-- Screen 2: Panel grid -->
+<div class="screen" id="screen-1">
+  <div class="tv-header">
+    <div class="tv-title">Inverter Panel Grid</div>
+    <div>
+      <div class="tv-clock" id="clock2">--:--</div>
+    </div>
+  </div>
+  <div class="panel-grid" id="panel-grid"></div>
+  <div class="panel-grid-total">Total: <span id="panel-total-w">--</span> W</div>
+  <div class="progress-dots" id="dots-1"></div>
+</div>
+
+<!-- Screen 3: History chart -->
+<div class="screen" id="screen-2">
+  <div class="tv-header">
+    <div class="tv-title">7-Day Production History</div>
+    <div>
+      <div class="tv-clock" id="clock3">--:--</div>
+    </div>
+  </div>
+  <div class="chart-area">
+    <canvas id="histChart"></canvas>
+  </div>
+  <div class="progress-dots" id="dots-2"></div>
+</div>
+
+<!-- Alert banner -->
+<div class="alert-banner" id="alert-banner">
+  ⚠ Panel alert detected — check the dashboard for details
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  const params   = new URLSearchParams(window.location.search);
+  const BASE     = '';
+  const PVS_IP   = params.get('ip')   || '192.168.1.44';
+  const PVS_USER = params.get('user') || 'ssm_owner';
+  const PVS_PASS = params.get('pass') || '';
+  const EXCLUDED = new Set(['450051739003329','450051739006552']);
+  const SERIAL_TO_PANEL = {
+    '414051706005940':1, '450051739005667':2, '450051739005910':3,
+    '450051739006248':4, '450051739006249':5, '450051739006250':6,
+    '450051739006270':7, '450051739006273':8, '450051739006370':9,
+    '414051706005202':10,'450051739006553':11,'450051739006772':12,
+    '450051740000048':13,'450051740000149':14,'450051740000530':15,
+  };
+
+  const NUM_SCREENS    = 3;
+  const SCREEN_SECS    = 15;   // seconds per screen
+  const REFRESH_SECS   = 120;  // data refresh interval
+
+  let currentScreen = 0;
+  let histChart = null;
+  let lastData  = null;
+
+  // ── Clock ──────────────────────────────────────────────────────────────────
+  function updateClocks() {
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    ['clock','clock2','clock3'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = t;
+    });
+  }
+  setInterval(updateClocks, 1000);
+  updateClocks();
+
+  // ── Progress dots ──────────────────────────────────────────────────────────
+  function buildDots() {
+    for (let s = 0; s < NUM_SCREENS; s++) {
+      const wrap = document.getElementById(`dots-${s}`);
+      if (!wrap) continue;
+      wrap.innerHTML = '';
+      for (let i = 0; i < NUM_SCREENS; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i === currentScreen ? ' active' : '');
+        wrap.appendChild(d);
+      }
+    }
+  }
+
+  // ── Screen rotation ────────────────────────────────────────────────────────
+  function showScreen(idx) {
+    document.querySelectorAll('.screen').forEach((s, i) => {
+      s.classList.toggle('active', i === idx);
+    });
+    currentScreen = idx;
+    buildDots();
+    if (idx === 2 && lastData) renderHistory();
+  }
+
+  function nextScreen() {
+    showScreen((currentScreen + 1) % NUM_SCREENS);
+  }
+
+  setInterval(nextScreen, SCREEN_SECS * 1000);
+  buildDots();
+
+  // ── Fetch & render ─────────────────────────────────────────────────────────
+  async function fetchAll() {
+    try {
+      const ctrl = new AbortController();
+      setTimeout(() => ctrl.abort(), 15000);
+
+      const devRes = await fetch(
+        `${BASE}/devices?ip=${PVS_IP}&user=${PVS_USER}&pass=${PVS_PASS}`,
+        { signal: ctrl.signal }
+      );
+      if (!devRes.ok) return;
+      const devData = devRes.ok ? await devRes.json() : {};
+      const devices = devData.devices || [];
+
+      const inverters = devices.filter(d =>
+        d.TYPE === 'SOLARBRIDGE' && !EXCLUDED.has(d.SERIAL));
+      const meterP = devices.find(d => d.TYPE === 'PVS5-METER-P');
+
+      const meterKw = parseFloat(meterP?.p_3phsum_kw || 0);
+      const invSum  = inverters.reduce((s,i) => s + parseFloat(i.p_3phsum_kw||0), 0);
+      const prodKw  = meterKw > 0.05 ? meterKw : invSum;
+      const prodW   = Math.round(prodKw * 1000);
+
+      const vacs = inverters.map(i => parseFloat(i.vln_3phavg_v||0)).filter(v=>v>0);
+      const voltage = vacs.length ? Math.round(vacs.reduce((a,v)=>a+v,0)/vacs.length) : 0;
+
+      const onlinePanels = inverters.filter(i => parseFloat(i.p_3phsum_kw||0) >= 0.005);
+
+      // Accumulated
+      let accKwh = 0;
+      try {
+        const ar = await fetch(`${BASE}/accumulated`, { signal: ctrl.signal });
+        if (ar.ok) accKwh = (await ar.json()).accumulated_kwh || 0;
+      } catch(e) {}
+
+      // Alerts
+      let alertCount = 0;
+      try {
+        const alr = await fetch(`${BASE}/alerts`, { signal: ctrl.signal });
+        if (alr.ok) alertCount = ((await alr.json()).alerts || []).length;
+      } catch(e) {}
+
+      lastData = { prodW, accKwh, voltage, inverters, alertCount };
+
+      // ── Screen 1 ──
+      const isDay = prodW > 10;
+      const wEl = document.getElementById('big-watts');
+      wEl.textContent = prodW.toLocaleString();
+      wEl.className = 'big-value ' + (isDay ? 'solar' : 'dark');
+
+      document.getElementById('stat-kwh').textContent    = accKwh.toFixed(1);
+      document.getElementById('stat-volts').textContent  = voltage;
+      document.getElementById('stat-panels').textContent = onlinePanels.length;
+
+      document.getElementById('updated').textContent =
+        'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+
+      // ── Screen 2: panel grid ──
+      renderPanelGrid(inverters);
+
+      // ── Alert banner ──
+      const banner = document.getElementById('alert-banner');
+      banner.classList.toggle('visible', alertCount > 0);
+
+    } catch(e) {
+      console.error('Fetch error:', e.message);
+    }
+  }
+
+  function renderPanelGrid(inverters) {
+    const grid = document.getElementById('panel-grid');
+    const maxKw = Math.max(...inverters.map(i => parseFloat(i.p_3phsum_kw||0)));
+    let totalW = 0;
+
+    const panelMap = {};
+    inverters.forEach(inv => {
+      const num = SERIAL_TO_PANEL[inv.SERIAL];
+      if (num) panelMap[num] = inv;
+    });
+
+    grid.innerHTML = '';
+    for (let n = 1; n <= 15; n++) {
+      const inv = panelMap[n];
+      const kw  = inv ? parseFloat(inv.p_3phsum_kw||0) : 0;
+      const w   = Math.round(kw * 1000);
+      const tempC = inv ? parseFloat(inv.t_htsnk_degc||0) : 0;
+      const tempF = Math.round(tempC * 9/5 + 32);
+      totalW += w;
+
+      const isOff   = kw < 0.005;
+      const isLow   = !isOff && kw <= 0.85 * maxKw;
+      const isError = inv && (inv.STATE||'').toLowerCase() === 'error' && !isOff;
+      const cls = isError ? 'error' : isOff ? 'dark' : isLow ? 'low' : 'online';
+
+      const cell = document.createElement('div');
+      cell.className = `panel-cell ${cls}`;
+      cell.innerHTML = `
+        <div class="panel-num">P${n}</div>
+        <div class="panel-w">${isOff ? '—' : w+'W'}</div>
+        <div class="panel-temp">${tempC > 0 ? tempF+'°F' : ''}</div>
+      `;
+      grid.appendChild(cell);
+    }
+
+    document.getElementById('panel-total-w').textContent = totalW.toLocaleString();
+  }
+
+  async function renderHistory() {
+    try {
+      const since = Math.floor(Date.now()/1000) - 7*86400;
+      const res   = await fetch(`${BASE}/history?period=hours&since=${since}`);
+      if (!res.ok) return;
+      const data  = res.json ? await res.json() : {};
+      const rows  = (data.aggregated || []).slice(-168);  // last 168 hours
+      const pge   = data.pge || [];
+      const pgMap = {};
+      pge.forEach(r => pgMap[r.label] = r);
+
+      const labels    = rows.map(r => r.label.slice(5,16));
+      const prodData  = rows.map(r => r.avg_production);
+      const impData   = rows.map(r => pgMap[r.label]?.import_kwh ?? null);
+      const expData   = rows.map(r => pgMap[r.label]?.export_kwh ?? null);
+
+      if (histChart) histChart.destroy();
+      const ctx = document.getElementById('histChart').getContext('2d');
+      histChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Solar (kW)',
+              data: prodData,
+              backgroundColor: 'rgba(255,214,10,0.8)',
+              borderColor: '#FFD60A',
+              borderWidth: 0,
+              yAxisID: 'y',
+              order: 2,
+            },
+            {
+              label: 'Grid import (kWh)',
+              data: impData,
+              borderColor: '#FF3B30',
+              backgroundColor: 'rgba(255,59,48,0.2)',
+              borderWidth: 2,
+              type: 'line',
+              yAxisID: 'y2',
+              tension: 0.3,
+              pointRadius: 0,
+              spanGaps: true,
+              order: 1,
+            },
+            {
+              label: 'Grid export (kWh)',
+              data: expData,
+              borderColor: '#30D158',
+              backgroundColor: 'rgba(48,209,88,0.1)',
+              borderWidth: 2,
+              type: 'line',
+              yAxisID: 'y2',
+              tension: 0.3,
+              pointRadius: 0,
+              spanGaps: true,
+              order: 0,
+            },
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#888', font: { size: 18 } }
+            },
+            tooltip: {
+              titleColor: '#fff',
+              bodyColor: '#aaa',
+              bodyFont: { size: 16 },
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#555', font: { size: 12 }, maxRotation: 0,
+                       maxTicksLimit: 24 },
+              grid: { color: '#1c1c1e' },
+            },
+            y: {
+              position: 'left',
+              title: { display: true, text: 'Solar kW', color: '#FFD60A', font: { size: 16 } },
+              ticks: { color: '#888', font: { size: 14 } },
+              grid: { color: '#1c1c1e' },
+              beginAtZero: true,
+            },
+            y2: {
+              position: 'right',
+              title: { display: true, text: 'Grid kWh', color: '#888', font: { size: 16 } },
+              ticks: { color: '#888', font: { size: 14 } },
+              grid: { drawOnChartArea: false },
+              beginAtZero: true,
+            },
+          }
+        }
+      });
+    } catch(e) {
+      console.error('History error:', e.message);
+    }
+  }
+
+  // ── Auto-fetch params if missing ───────────────────────────────────────────
+  if (!params.get('ip') || !params.get('pass')) {
+    fetch('/settings').then(r => r.json()).then(s => {
+      const ip   = params.get('ip')   || s.pvs_ip   || '';
+      const user = params.get('user') || s.pvs_user || 'ssm_owner';
+      const pass = params.get('pass') || s.pvs_pass || '';
+      if (ip && user && pass) {
+        window.location.replace(
+          window.location.pathname + `?ip=${ip}&user=${user}&pass=${pass}`);
+      }
+    }).catch(() => {});
+  }
+
+  // ── Start ──────────────────────────────────────────────────────────────────
+  fetchAll();
+  setInterval(fetchAll, REFRESH_SECS * 1000);
+</script>
+</body>
+</html>
