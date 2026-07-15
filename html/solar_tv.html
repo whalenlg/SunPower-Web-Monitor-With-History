@@ -107,8 +107,11 @@
     .panel-grid-total span { color: #FFD60A; font-size: 48px; font-weight: 200; }
 
     /* ── Screen 3: History Chart ── */
-    .chart-area { flex: 1; position: relative; }
+    .chart-area { flex: 1; position: relative; min-height: 0; }
     canvas { width: 100% !important; height: 100% !important; }
+
+    /* Reserve space at bottom for alert banner when visible */
+    #screen-2 { padding-bottom: 40px; }
 
     /* ── Progress dots ── */
     .progress-dots {
@@ -129,20 +132,21 @@
     /* ── Alert banner ── */
     .alert-banner {
       position: fixed;
-      bottom: 40px;
-      left: 60px;
-      right: 60px;
+      bottom: 0;
+      left: 0;
+      right: 0;
       background: #3a0a0a;
-      border: 1px solid #FF3B30;
-      border-radius: 16px;
-      padding: 20px 30px;
+      border-top: 2px solid #FF3B30;
+      padding: 16px 60px;
       display: none;
       align-items: center;
       gap: 16px;
       font-size: 24px;
       color: #FF3B30;
+      z-index: 100;
     }
     .alert-banner.visible { display: flex; }
+    .screen { padding-bottom: 80px; }
   </style>
 </head>
 <body>
@@ -204,7 +208,7 @@
       <div class="tv-clock" id="clock3">--:--</div>
     </div>
   </div>
-  <div class="chart-area">
+  <div class="chart-area" id="chart-area">
     <canvas id="histChart"></canvas>
   </div>
   <div class="progress-dots" id="dots-2"></div>
