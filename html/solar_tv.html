@@ -69,13 +69,10 @@
     .stat-card .value.gray   { color: #636366; }
 
     /* ── Screen 2: Panel Grid ── */
-    .panel-grid {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 16px;
-      flex: 1;
-      align-content: center;
-    }
+    .roof-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .roof-cluster-label { font-size: 20px; color: #0A84FF; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+    .roof-row { display: flex; gap: 16px; margin-bottom: 14px; align-items: flex-end; }
+    .roof-spacer { flex: 1; }
     .panel-cell {
       background: #1c1c1e;
       border-radius: 14px;
@@ -187,15 +184,23 @@
   <div class="progress-dots" id="dots-0"></div>
 </div>
 
-<!-- Screen 2: Panel grid -->
+<!-- Screen 2: Roof Map -->
 <div class="screen" id="screen-1">
   <div class="tv-header">
-    <div class="tv-title">Inverter Panel Grid</div>
+    <div class="tv-title">Roof Map</div>
     <div>
       <div class="tv-clock" id="clock2">--:--</div>
     </div>
   </div>
-  <div class="panel-grid" id="panel-grid"></div>
+  <div class="roof-wrap" id="roof-wrap">
+    <div class="roof-cluster-label">Cluster A</div>
+    <div class="roof-row" id="roof-a-top"></div>
+    <div class="roof-row" id="roof-a-mid"></div>
+    <div class="roof-cluster-label" style="margin-top:2rem">Cluster B</div>
+    <div class="roof-row" id="roof-b-top"></div>
+    <div class="roof-row" id="roof-b-mid"></div>
+    <div class="roof-row" id="roof-b-bot"></div>
+  </div>
   <div class="panel-grid-total">Total: <span id="panel-total-w">--</span> W</div>
   <div class="progress-dots" id="dots-1"></div>
 </div>
@@ -343,7 +348,7 @@
         'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 
       // ── Screen 2: panel grid ──
-      renderPanelGrid(inverters);
+      renderRoofMap(inverters);
 
       // ── Alert banner ──
       const banner = document.getElementById('alert-banner');
@@ -354,8 +359,15 @@
     }
   }
 
-  function renderPanelGrid(inverters) {
-    const grid = document.getElementById('panel-grid');
+  const ROOF_LAYOUT = [
+    { id: 'roof-a-top', panels: [null, null, 10, null] },
+    { id: 'roof-a-mid', panels: [null, 12, 7, null] },
+    { id: 'roof-b-top', panels: [null, null, null, 6, null, null, null] },
+    { id: 'roof-b-mid', panels: [null, 3, 11, 8, 5, null, null] },
+    { id: 'roof-b-bot', panels: [15, 13, 9, 2, 14, 1, 4] },
+  ];
+
+  function renderRoofMap(inverters) {
     const maxKw = Math.max(...inverters.map(i => parseFloat(i.p_3phsum_kw||0)));
     let totalW = 0;
 
@@ -365,29 +377,40 @@
       if (num) panelMap[num] = inv;
     });
 
-    grid.innerHTML = '';
-    for (let n = 1; n <= 15; n++) {
-      const inv = panelMap[n];
-      const kw  = inv ? parseFloat(inv.p_3phsum_kw||0) : 0;
-      const w   = Math.round(kw * 1000);
-      const tempC = inv ? parseFloat(inv.t_htsnk_degc||0) : 0;
-      const tempF = Math.round(tempC * 9/5 + 32);
-      totalW += w;
+    ROOF_LAYOUT.forEach(row => {
+      const rowEl = document.getElementById(row.id);
+      if (!rowEl) return;
+      rowEl.innerHTML = '';
+      row.panels.forEach(n => {
+        if (n === null) {
+          const sp = document.createElement('div');
+          sp.className = 'roof-spacer';
+          rowEl.appendChild(sp);
+          return;
+        }
+        const inv = panelMap[n];
+        const kw  = inv ? parseFloat(inv.p_3phsum_kw||0) : 0;
+        const w   = Math.round(kw * 1000);
+        const tempC = inv ? parseFloat(inv.t_htsnk_degc||0) : 0;
+        const tempF = Math.round(tempC * 9/5 + 32);
+        totalW += w;
 
-      const isOff   = kw < 0.005;
-      const isLow   = !isOff && kw <= 0.85 * maxKw;
-      const isError = inv && (inv.STATE||'').toLowerCase() === 'error' && !isOff;
-      const cls = isError ? 'error' : isOff ? 'dark' : isLow ? 'low' : 'online';
+        const isOff   = kw < 0.005;
+        const isLow   = !isOff && kw <= 0.85 * maxKw;
+        const isError = inv && (inv.STATE||'').toLowerCase() === 'error' && !isOff;
+        const cls = isError ? 'error' : isOff ? 'dark' : isLow ? 'low' : 'online';
 
-      const cell = document.createElement('div');
-      cell.className = `panel-cell ${cls}`;
-      cell.innerHTML = `
-        <div class="panel-num">P${n}</div>
-        <div class="panel-w">${isOff ? '—' : w+'W'}</div>
-        <div class="panel-temp">${tempC > 0 ? tempF+'°F' : ''}</div>
-      `;
-      grid.appendChild(cell);
-    }
+        const cell = document.createElement('div');
+        cell.className = `panel-cell ${cls}`;
+        cell.style.flex = '1';
+        cell.innerHTML = `
+          <div class="panel-num">P${n}</div>
+          <div class="panel-w">${isOff ? '—' : w+'W'}</div>
+          <div class="panel-temp">${tempC > 0 ? tempF+'°F' : ''}</div>
+        `;
+        rowEl.appendChild(cell);
+      });
+    });
 
     document.getElementById('panel-total-w').textContent = totalW.toLocaleString();
   }
