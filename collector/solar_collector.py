@@ -97,6 +97,11 @@ def init_db(conn):
         )
     """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_alert_date ON alerts(date)")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS alert_checks (
+            date TEXT PRIMARY KEY
+        )
+    """)
     conn.commit()
     log.info(f"Database ready: {DB_PATH}")
 
@@ -314,11 +319,12 @@ def check_panel_alerts(conn, date_str):
     Check yesterday's snapshots for underperforming panels.
     Only runs once per day, skips if already checked this date.
     """
-    # Skip if already checked this date
-    existing = conn.execute(
-        "SELECT COUNT(*) FROM alerts WHERE date = ?", (date_str,)
+    # Skip if already ran a full check for this date (alerts table has a record OR
+    # we store a sentinel row). Use a separate tracking table to avoid re-checking.
+    done = conn.execute(
+        "SELECT COUNT(*) FROM alert_checks WHERE date = ?", (date_str,)
     ).fetchone()[0]
-    if existing > 0:
+    if done > 0:
         log.info(f"Alert check: already checked {date_str}")
         return
 
@@ -333,7 +339,8 @@ def check_panel_alerts(conn, date_str):
     ).fetchall()
 
     if not rows:
-        log.info(f"Alert check: no production data for {date_str}")
+        log.info(f"Alert check: no production data for {date_str} — will retry tomorrow")
+        # Don't insert a dummy record — let it retry next day naturally
         return
 
     # Accumulate per-panel kW readings — only during good production periods
@@ -388,6 +395,9 @@ def check_panel_alerts(conn, date_str):
                    f"Check dashboard for details.")
             send_sms(msg)
 
+    conn.commit()
+    # Mark this date as fully checked so we don't re-run
+    conn.execute("INSERT OR IGNORE INTO alert_checks (date) VALUES (?)", (date_str,))
     conn.commit()
     log.info(f"Alert check complete for {date_str}: {alert_count} alerts generated")
 
