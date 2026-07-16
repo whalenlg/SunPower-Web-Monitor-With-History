@@ -433,8 +433,25 @@ def run():
             now = int(time.time())
             data = fetch_devices()
 
+            # Always check time-based tasks regardless of PVS connectivity
+            today = datetime.fromtimestamp(now).date()
+            current_hour = datetime.fromtimestamp(now).hour
+
+            # Prune once per day at midnight
+            if last_prune_day != today:
+                last_prune_day = today
+                prune_old_data(conn)
+
+            # Alert check fires at ALERT_CHECK_HOUR each day (checking yesterday)
+            from datetime import timedelta
+            yesterday = (today - timedelta(days=1)).strftime('%Y-%m-%d')
+            alert_due = current_hour >= ALERT_CHECK_HOUR
+            if alert_due and last_alert_date != today:
+                last_alert_date = today
+                check_panel_alerts(conn, yesterday)
+
             if data is None:
-                log.warning("No data received, skipping this poll")
+                log.warning("No data received from PVS, skipping save")
                 time.sleep(POLL_INTERVAL)
                 continue
 
@@ -459,21 +476,6 @@ def run():
 
             last_ts = now
             last_production_kw = production_kw
-
-            # Prune once per day at midnight
-            today = datetime.fromtimestamp(now).date()
-            current_hour = datetime.fromtimestamp(now).hour
-            if last_prune_day != today:
-                last_prune_day = today
-                prune_old_data(conn)
-
-            # Alert check fires at ALERT_CHECK_HOUR each day (checking yesterday)
-            from datetime import timedelta
-            yesterday = (today - timedelta(days=1)).strftime('%Y-%m-%d')
-            alert_due = current_hour >= ALERT_CHECK_HOUR
-            if alert_due and last_alert_date != today:
-                last_alert_date = today
-                check_panel_alerts(conn, yesterday)
 
             log.info(
                 f"Saved: {production_kw:.3f} kW  |  "
