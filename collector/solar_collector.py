@@ -389,10 +389,15 @@ def check_panel_alerts(conn, date_str):
             log.warning(f"ALERT: Panel {panel_num} ({serial}) averaged {avg_kw:.3f} kW "
                        f"= {pct:.1f}% of fleet avg {fleet_avg:.3f} kW on {date_str}")
 
-            # Send SMS
-            msg = (f"Solar Alert: Panel {panel_num} underperformed on {date_str}. "
-                   f"Output: {round(avg_kw*1000)}W ({pct:.0f}% of {round(fleet_avg*1000)}W avg). "
-                   f"Check dashboard for details.")
+            # Send SMS — different message if completely dead vs just low
+            if avg_kw < 0.001:
+                msg = (f"Solar Alert: Panel {panel_num} produced 0W on {date_str} — "
+                       f"inverter may have failed. Fleet avg: {round(fleet_avg*1000)}W. "
+                       f"Check dashboard for details.")
+            else:
+                msg = (f"Solar Alert: Panel {panel_num} underperformed on {date_str}. "
+                       f"Output: {round(avg_kw*1000)}W ({pct:.0f}% of {round(fleet_avg*1000)}W avg). "
+                       f"Check dashboard for details.")
             send_sms(msg)
 
     conn.commit()
