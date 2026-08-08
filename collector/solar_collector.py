@@ -225,7 +225,7 @@ def extract_data(data):
 
     meter_p    = next((d for d in devices if d.get("TYPE") == "PVS5-METER-P"), None)
     # Exclude decommissioned inverters
-    EXCLUDED_SERIALS = {"450051739003329", "450051739006552"}
+    EXCLUDED_SERIALS = {"450051739003329", "450051739006552", "450051739005667"}
     inverters  = [d for d in devices if d.get("TYPE") == "SOLARBRIDGE"
                   and d.get("SERIAL") not in EXCLUDED_SERIALS]
 
@@ -263,7 +263,7 @@ def extract_data(data):
 
 SERIAL_TO_PANEL = {
     "414051706005940": 1,
-    "450051739005667": 2,
+    "450051814001118": 2,
     "450051739005910": 3,
     "450051739006248": 4,
     "450051739006249": 5,
