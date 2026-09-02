@@ -6,7 +6,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>PVS Solar Energy Dashboard</title>
+  <title>Solar Energy Dashboard</title>
 
   <!-- PWA -->
   <link rel="manifest" href="/manifest.json" />
@@ -29,13 +29,35 @@
     header {
       background: linear-gradient(to right, #01579b, #0288d1);
       color: white;
-      padding: 1rem;
-      text-align: center;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
     }
+    .header-left { display: flex; align-items: center; gap: 0.5rem; }
+    .header-center { display: flex; gap: 0.5rem; }
+    .header-right { font-size: 0.85rem; opacity: 0.85; text-align: right; white-space: nowrap; }
+    .nav-btn {
+      padding: 0.35rem 0.9rem;
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.25); }
     h1 {
       margin: 0;
-      font-size: 1.8rem;
+      font-size: 1.5rem;
       cursor: pointer;
+      white-space: nowrap;
     }
     #warning {
       text-align: center;
@@ -376,14 +398,17 @@
 </head>
 <body>
   <header>
-    <h1 onclick="manualRefresh()">
-     <span title="Click to refresh">
-       <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFD700" xmlns="http://www.w3.org/2000/svg">
-      <path d="M6.76 4.84l-1.8-1.79L3.17 4.84 4.93 6.6 6.76 4.84zm10.45 14.32l1.79 1.8 1.79-1.8-1.8-1.79-1.78 1.79zM12 4V1h-1v3h1zm0 16v3h1v-3h-1zm8.49-8.49h3v-1h-3v1zM1 11.5v1h3v-1H1zm2.34 7.95l1.79-1.8-1.8-1.79-1.79 1.8 1.8 1.79zM17.25 6.75l1.79-1.79-1.8-1.8-1.79 1.8 1.8 1.79zM12 7a5 5 0 100 10 5 5 0 000-10z"/>
-       </svg>
-     PVS Solar Energy Dashboard
-     </span>
-    </h1>
+    <div class="header-left">
+      <h1 onclick="manualRefresh()" title="Click to refresh">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#FFD700" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle;margin-right:6px">
+          <path d="M6.76 4.84l-1.8-1.79L3.17 4.84 4.93 6.6 6.76 4.84zm10.45 14.32l1.79 1.8 1.79-1.8-1.8-1.79-1.78 1.79zM12 4V1h-1v3h1zm0 16v3h1v-3h-1zm8.49-8.49h3v-1h-3v1zM1 11.5v1h3v-1H1zm2.34 7.95l1.79-1.8-1.8-1.79-1.79 1.8 1.8 1.79zM17.25 6.75l1.79-1.79-1.8-1.8-1.79 1.8 1.8 1.79zM12 7a5 5 0 100 10 5 5 0 000-10z"/>
+        </svg>Solar Energy Dashboard
+      </h1>
+    </div>
+    <div class="header-center">
+      <a class="nav-btn" href="http://localhost:5551/water_dashboard.html">💧 Water Dashboard</a>
+    </div>
+    <div class="header-right" id="header-updated">Loading...</div>
   </header>
 
   <div id="warning"></div>
@@ -805,7 +830,7 @@ async function fetchData() {
       // If no credentials and gateway replies 403 -> warn user that firmware needs auth
       if (res.status === 403 && !(params.get('user') && params.get('pass'))) {
 
-        document.getElementById("updated").innerHTML = `
+        document.getElementById("header-updated").textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); document.getElementById("updated").innerHTML = `
         <div>Error loading data</div>
         <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #b00;">Failed URL: ${urlStr}</div>
         `;
@@ -844,7 +869,7 @@ async function fetchData() {
 
     const meterP = devices.find(d => d.TYPE === "PVS5-METER-P");
     const gateway = devices.find(d => d.DEVICE_TYPE === "PVS");
-    const EXCLUDED_SERIALS = new Set(["450051739003329", "450051739006552", "450051739005667"]);
+    const EXCLUDED_SERIALS = new Set(["450051739003329", "450051739006552"]);
     // Filter excluded, then sort by the physical panel number map
     const inverters = devices
       .filter(d => d.TYPE === "SOLARBRIDGE" && !EXCLUDED_SERIALS.has(d.SERIAL))
@@ -1249,7 +1274,7 @@ async function importPgeFile() {
 // Serial → Panel number mapping (from original dashboard screenshot)
 const SERIAL_TO_PANEL = {
   "414051706005940": 1,   // New (replaced old Panel 1)
-  "450051814001118": 2,
+  "450051739005667": 2,
   "450051739005910": 3,
   "450051739006248": 4,
   "450051739006249": 5,
