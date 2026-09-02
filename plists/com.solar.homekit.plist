@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.solar.homekit</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/Mike/solar_github/venv/bin/python3</string>
+    <string>/Users/Mike/solar_github/collector/solar_homekit.py</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/Mike/solar_github</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/Mike/solar_github/logs/homekit.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/Users/Mike/solar_github/logs/homekit.err</string>
+</dict>
+</plist>
