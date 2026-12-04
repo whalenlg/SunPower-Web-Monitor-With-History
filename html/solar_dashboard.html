@@ -1345,7 +1345,7 @@ function renderRoofMap() {
           const temp  = d ? d.temp_f + '°F' : '—';
           const statusText = d ? d.statusText : '—';
           html += `
-            <div class="panel-tile status-${statusClass}">
+            <div class="panel-tile status-${statusClass}" onclick="showPanelHistory(${num})" style="cursor:pointer" title="Click for Panel ${num} history">
               <div class="pt-num">Panel ${num}</div>
               <div class="pt-watts">${watts}</div>
               <div class="pt-temp">${temp}</div>

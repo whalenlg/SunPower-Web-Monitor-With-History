@@ -282,7 +282,7 @@ SERIAL_TO_PANEL = {
 # Alert settings read fresh from .solar_config on each collector start
 ALERT_CHECK_HOUR    = _get("ALERT_CHECK_HOUR",   6,      int)
 ALERT_THRESHOLD     = _get("ALERT_THRESHOLD",    0.80,   float)
-MIN_FLEET_KW        = 0.05
+MIN_FLEET_KW        = 0.15  # suppress alerts on cloudy days (< 150W fleet avg)
 MIN_FLEET_KW_SAMPLE = _get("MIN_FLEET_KW",      0.50,   float)
 ALERT_PHONE         = _get("ALERT_PHONE",        "")
 ALERT_SMS_ENABLE    = _get("ALERT_SMS_ENABLE",   "True") == "True"
