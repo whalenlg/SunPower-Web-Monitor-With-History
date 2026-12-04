@@ -1516,6 +1516,16 @@ function clearHistory() {
 // ============================================================
 // RENDER HISTORY VIEW — fetches from /history API
 // ============================================================
+function showPanelHistory(panelNum) {
+  switchTab('history');
+  showHistory(currentHistoryView || 'hours');
+  setTimeout(() => {
+    document.querySelectorAll('#historyTableBody tr').forEach(r => {
+      if (r.textContent.includes('Panel ' + panelNum)) r.style.background = '#fff9c4';
+    });
+  }, 1500);
+}
+
 async function showHistory(period) {
   currentHistoryView = period;
 
