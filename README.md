@@ -100,6 +100,34 @@ Before installing, confirm your PVS firmware version using the section above.
 - **OLD firmware users:** [Installation Instructions](./docs/Installation_Old_Firmware.md)
 - **NEW firmware users:** [Installation Instructions](./docs/Installation_New_Firmware.md)
 
+### Quick Install (macOS and Windows)
+
+For users running the proxy and collector on **macOS** or **Windows 11**, installer scripts are provided in the repo root. Each script sets up a Python virtual environment, installs dependencies, creates a `.solar_config` from the example template, and registers both the proxy and collector as background services that start automatically at login.
+
+**macOS:**
+
+```bash
+chmod +x install_macos.sh
+./install_macos.sh
+```
+
+Services are registered as launchd agents in `~/Library/LaunchAgents/`.
+
+**Windows 11:**
+
+Right-click `install_windows.ps1` and choose **Run with PowerShell**, or from a PowerShell prompt:
+
+```powershell
+.\install_windows.ps1
+```
+
+> ⚠️ If you see a *running scripts is disabled* error, run this once first:
+> `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`
+
+Services are registered in Windows Task Scheduler and start automatically at login.
+
+Both installers prompt you to fill in your PVS IP address and password in `.solar_config` before the services start. Re-running either installer is safe and will update the venv and re-register the services without overwriting an existing `.solar_config`.
+
 ---
 
 ## Dashboard Data Reporting
