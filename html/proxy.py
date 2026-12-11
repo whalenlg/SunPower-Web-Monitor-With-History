@@ -444,7 +444,8 @@ def settings():
                         k, v = line.split('=', 1)
                         cfg[k.strip()] = v.strip()
             def cget(key, default):
-                return cfg.get(key, str(default))
+                val = cfg.get(key, str(default))
+                return val if val != "" else str(default)
             return jsonify({
                 'db_path':          get_db_path(),
                 'pvs_ip':           cget('PVS_IP',           '192.168.1.44'),

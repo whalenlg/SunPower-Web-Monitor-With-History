@@ -31,7 +31,10 @@ def _load_config():
     return cfg
 
 def _get(key, default, cast=str):
-    return cast(_load_config().get(key, default))
+    val = _load_config().get(key, default)
+    if val == "":
+        val = default
+    return cast(val)
 
 PVS_IP           = _get("PVS_IP",           "192.168.1.44")
 PVS_USER         = _get("PVS_USER",          "ssm_owner")
