@@ -65,10 +65,15 @@ Write-Ok "Venv: $VenvDir"
 
 # -- 3. Install Python dependencies -------------------------------------------
 Write-Host "  Installing dependencies (flask, requests) ..."
+# pip writes deprecation/warning notices to stderr; temporarily allow errors
+# so they do not trigger $ErrorActionPreference = "Stop"
+$prevEAP = $ErrorActionPreference; $ErrorActionPreference = "Continue"
 & $PipExe install --quiet --upgrade pip 2>&1 | Out-Null
-$pipOut = & $PipExe install --quiet flask requests 2>&1
-if ($LASTEXITCODE -ne 0) {
-    Write-Err "Dependency installation failed (exit $LASTEXITCODE):"
+$pipOut  = & $PipExe install --quiet flask requests 2>&1
+$pipExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEAP
+if ($pipExit -ne 0) {
+    Write-Err "Dependency installation failed (exit $pipExit):"
     $pipOut | ForEach-Object { Write-Err "  $_" }
     exit 1
 }
