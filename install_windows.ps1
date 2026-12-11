@@ -66,7 +66,12 @@ Write-Ok "Venv: $VenvDir"
 # -- 3. Install Python dependencies -------------------------------------------
 Write-Host "  Installing dependencies (flask, requests) ..."
 & $PipExe install --quiet --upgrade pip 2>&1 | Out-Null
-& $PipExe install --quiet flask requests
+$pipOut = & $PipExe install --quiet flask requests 2>&1
+if ($LASTEXITCODE -ne 0) {
+    Write-Err "Dependency installation failed (exit $LASTEXITCODE):"
+    $pipOut | ForEach-Object { Write-Err "  $_" }
+    exit 1
+}
 Write-Ok "Dependencies installed"
 
 # -- 4. Create directories ----------------------------------------------------
