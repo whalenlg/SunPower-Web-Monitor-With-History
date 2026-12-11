@@ -524,7 +524,7 @@ def check_dashboard_with_params_no_redirect():
     """
     r = requests.get(
         f"{BASE_URL}/solar_dashboard.html",
-        params={"ip": "192.168.1.44", "user": "ssm_owner", "pass": "C0708"},
+        params={"ip": "192.168.1.44", "user": "ssm_owner", "pass": "YOUR_PVS_PASSWORD"},
         allow_redirects=False,
         timeout=5
     )
@@ -580,7 +580,7 @@ def check_settings_invalid_values():
          lambda r, cfg: r.status_code in (200, 400)),
         ("empty phone string",       {"phone": ""},
          lambda r, cfg: r.status_code in (200, 400)),
-        ("phone without +",          {"phone": "14082214101"},
+        ("phone without +",          {"phone": "15555550123"},
          lambda r, cfg: r.status_code in (200, 400)),
         ("alert_check_hour > 23",    {"alert_check_hour": 25},
          lambda r, cfg: r.status_code in (200, 400)),

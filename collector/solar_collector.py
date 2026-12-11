@@ -35,7 +35,7 @@ def _get(key, default, cast=str):
 
 PVS_IP           = _get("PVS_IP",           "192.168.1.44")
 PVS_USER         = _get("PVS_USER",          "ssm_owner")
-PVS_PASS         = _get("PVS_PASS",          "C0708")
+PVS_PASS         = _get("PVS_PASS",          "YOUR_PVS_PASSWORD")
 POLL_INTERVAL    = _get("POLL_INTERVAL",     120,   int)
 TIMEOUT_SECS     = 20
 PRUNE_AFTER_DAYS = _get("PRUNE_AFTER_DAYS",  90,    int)

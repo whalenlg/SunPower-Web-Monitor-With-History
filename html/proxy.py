@@ -449,7 +449,7 @@ def settings():
                 'db_path':          get_db_path(),
                 'pvs_ip':           cget('PVS_IP',           '192.168.1.44'),
                 'pvs_user':         'ssm_owner',
-                'pvs_pass':         cget('PVS_PASS',          'C0708'),
+                'pvs_pass':         cget('PVS_PASS',          'YOUR_PVS_PASSWORD'),
                 'poll_interval':    int(cget('POLL_INTERVAL',     '120')),
                 'prune_after_days': int(cget('PRUNE_AFTER_DAYS',  '90')),
                 'phone':            cget('ALERT_PHONE',        ''),
