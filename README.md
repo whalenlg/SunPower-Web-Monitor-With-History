@@ -188,6 +188,126 @@ The *System Information* section provides:
 
 ---
 
+## Background Data Collector
+
+The Dashboard's **History**, **Expanded History**, and **Alerts** features require `solar_collector.py`, a background service that polls the PVS every 2 minutes (configurable) and stores readings in a local SQLite database.
+
+The collector is **separate from the proxy**. The proxy serves live data to the browser; the collector archives data continuously in the background.
+
+### What the Collector Stores
+
+Each poll saves:
+- Fleet production (kW) and lifetime energy (kWh) from the production meter
+- Per-panel readings: watts, DC voltage, DC current, temperature, and inverter state
+- A running accumulated energy estimate (kWh) using trapezoidal integration of successive readings
+
+Older data is automatically thinned to one sample per hour after `PRUNE_AFTER_DAYS` days to keep the database compact.
+
+---
+
+### Configuration (.solar_config)
+
+Both the collector and the proxy read settings from a `.solar_config` file in the project root. Copy `.solar_config.example` to `.solar_config` and fill in your values.
+
+| Key | Description | Default |
+|---|---|---|
+| `SOLAR_DB_PATH` | Full path to the SQLite database file | `~/solar_dashboard/solar_history.db` |
+| `PVS_IP` | LAN IP address of the PVS gateway | `192.168.1.44` |
+| `PVS_PASS` | PVS password (last 5 characters of the gateway serial number) | — |
+| `POLL_INTERVAL` | Seconds between polls | `120` |
+| `PRUNE_AFTER_DAYS` | Full-resolution data retention in days; older rows thinned to 1/hour | `90` |
+| `ALERT_PHONE` | Alert destination phone number in E.164 format e.g. `+15555550123` | — |
+| `ALERT_SMS_ENABLE` | `True` to send SMS alerts via macOS Messages app | `True` |
+| `ALERT_CHECK_HOUR` | Hour of day (0–23) at which the daily alert check runs | `6` |
+| `ALERT_THRESHOLD` | Panel output fraction below which an alert is triggered (e.g. `0.80` = 80% of fleet avg) | `0.80` |
+| `MIN_FLEET_KW` | Minimum fleet average kW required to run an alert check; suppresses cloudy-day false alerts | `0.50` |
+| `WEATHER_LAT` | Latitude for the temperature overlay (Open-Meteo API) | — |
+| `WEATHER_LON` | Longitude for the temperature overlay (Open-Meteo API) | — |
+
+---
+
+### Running the Collector on macOS
+
+The `plists/` folder contains a **launchd** plist template (`com.solar.collector.plist`) for running the collector automatically at login.
+
+Before loading it, open the plist in a text editor and replace the Python binary path and project path with the correct values for your system. Then copy it to `~/Library/LaunchAgents/` and load it:
+
+```bash
+cp plists/com.solar.collector.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.solar.collector.plist
+```
+
+Collector logs are written to `logs/collector.log` and `logs/collector.err` in the project root.
+
+To stop the collector:
+
+```bash
+launchctl unload ~/Library/LaunchAgents/com.solar.collector.plist
+```
+
+---
+
+### Running the Collector on Linux
+
+Use **systemd**. Create a unit file modeled on `html/solar-proxy.service`, pointing `ExecStart` at your Python binary and `solar_collector.py`. Logs will appear in `logs/collector.log`.
+
+> 📝 **Note:** SMS alerts use AppleScript and require macOS. Set `ALERT_SMS_ENABLE=False` on Linux.
+
+---
+
+## History & Trends
+
+The **History** and **Expanded History** tabs in the Dashboard display data collected by the background collector.
+
+> ⚠️ Both history tabs require `solar_collector.py` to be running. If the database is missing or empty, the tabs display an informational error.
+
+### History Tab
+
+Displays system-level metrics over a selectable time window with four aggregation levels:
+
+| View | Bucket size |
+|---|---|
+| Hourly | One point per hour |
+| Daily | One point per day |
+| Monthly | One point per month |
+| Yearly | One point per year |
+
+A **date picker** and a **day-range slider** let you zoom into any time window. Summary cards at the top of the tab show peak production, average production, and total energy for the selected range.
+
+If PGE utility data has been imported (see below), it is overlaid on the same chart as import kWh, export kWh, and cost.
+
+### Expanded History Tab
+
+Shows a per-panel production chart for every panel in the array, using the same time controls as the History tab. Useful for spotting a panel that began underperforming on a specific date.
+
+---
+
+## PGE Usage Data
+
+Hourly utility usage data can be overlaid on the History chart. Use the **Import PGE CSV** button in the **Settings** panel to upload a CSV file downloaded from your utility's website (PG&E Green Button format or equivalent). Once imported, import kWh, export kWh, and cost columns appear alongside solar production in the chart.
+
+---
+
+## Panel Performance Alerts
+
+The collector checks each panel's daily average output once per day (at `ALERT_CHECK_HOUR`) and compares it to the fleet average for that day.
+
+- A panel is flagged if its average falls below `ALERT_THRESHOLD` × fleet average.
+- Low-production days (overnight, heavy cloud cover) are excluded automatically when fleet average is below `MIN_FLEET_KW`.
+- Alerts appear in the **Alerts** tab of the Dashboard. A badge on the tab button shows the count of unacknowledged alerts.
+- Alerts can be dismissed individually or all at once from the Alerts tab.
+
+### SMS Notifications
+
+If `ALERT_SMS_ENABLE=True` and `ALERT_PHONE` is set, the collector sends an SMS via the macOS **Messages** app when an alert is triggered:
+
+- **Dead panel** (0 W output): reports that the inverter may have failed.
+- **Underperforming panel**: reports output in watts and percentage of fleet average.
+
+> 📝 SMS requires the collector to run on macOS. It is not supported on Linux.
+
+---
+
 ## Frequently Asked Questions (FAQ)
 
 ### FAQ 1. I am having problems getting the Dashboard to work. What do I do?
@@ -202,10 +322,9 @@ The Dashboard runs locally and does **not** connect to external cloud services. 
 
 ---
 
-### FAQ 3. Why doesn't the Dashboard show daily kWh or past history?
+### FAQ 3. Does the Dashboard track historical kWh and daily energy production?
 
-If you want daily kWh or historical tracking, consider the SunPower integration for Home Assistant.
-👉 [Home Assistant SunPower Add-On](https://github.com/krbaker/hass-sunpower)
+Yes. Run the optional `solar_collector.py` background service and it will poll the PVS every 2 minutes and store readings in a local SQLite database. The **History** and **Expanded History** tabs in the Dashboard display this data. See the [Background Data Collector](#background-data-collector) section for setup instructions.
 
 ---
 
